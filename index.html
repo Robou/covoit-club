@@ -115,6 +115,7 @@ label input{margin-top:4px;color:var(--ink)}
 .legs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
 .legs div{background:var(--card);padding:10px 16px;font-size:14px;color:var(--mute)}
 .legs strong{display:block;color:var(--ink);font-size:17px}
+.legs span{display:block;font-size:14px}
 .owe{list-style:none;margin:0;padding:6px 16px 4px}
 .owe li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:18px}
 .owe li em{font-style:normal;color:var(--mute);font-size:14px;display:block}
@@ -127,7 +128,7 @@ label input{margin-top:4px;color:var(--ink)}
 </style>
 <section class="ticket" aria-live="polite">
   <div class="top"><div>Total des frais<br><span id="sub" style="font-size:14px"></span></div><b id="total">0,00 €</b></div>
-  <div class="legs"><div>Part aller<strong id="sa">—</strong></div><div>Part retour<strong id="sr">—</strong></div></div>
+  <div class="legs"><div>Part aller<strong id="sa">—</strong><span id="ta"></span></div><div>Part retour<strong id="sr">—</strong><span id="tr"></span></div></div>
   <ul class="owe" id="owe"></ul>
   <div class="acts"><button id="share">Partager</button><button id="copy" class="ghost">Copier</button><button id="reset" class="ghost">Nouveau trajet</button></div>
   <div id="toast"></div>
@@ -245,6 +246,7 @@ function calc(){
   $('sub').textContent=`Carburant ${eur(fuel*2)} · péages ${eur(num(S.pa)+num(S.pr))}`;
   $('sa').textContent=na?`${eur(sa)} × ${na}`:'—';
   $('sr').textContent=nr?`${eur(sr)} × ${nr}`:'—';
+  $('ta').textContent=`Total aller : ${eur(ca)}`;$('tr').textContent=`Total retour : ${eur(cr)}`;
   const rows=S.people.filter(p=>p.al||p.re).map(p=>{
     const v=(p.al?sa:0)+(p.re?sr:0);
     return {n:p.n,v,t:p.al&&p.re?'aller + retour':p.al?'aller seul':'retour seul'};
