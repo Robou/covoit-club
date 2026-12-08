@@ -280,7 +280,12 @@ function calc(){
   if(S.dp&&rows.length) html+=`<li class="me"><span>${esc(drv)}<em>part du conducteur, déjà payée</em></span><b>${eur(sa+sr)}</b></li>`;
   $('owe').innerHTML=html||'<li class="empty">Ajoutez des passagers pour voir la répartition.</li>';
   const trip=S.an&&S.bn?`${S.an} → ${S.bn}`:'Sortie club';
-  summary=`🚗 Covoit ${trip} (${d.toLocaleString('fr-FR')} km × 2)\nTotal : ${eur(ca+cr)} (carburant ${eur(fuel*2)}, péages ${eur(num(S.pa)+num(S.pr))})\nÀ rembourser à ${drv} :\n`+
+  const fr=v=>v.toLocaleString('fr-FR');
+  summary=`🚗 Covoit ${trip} (${fr(d)} km × 2)\n`+
+    `⛽ ${fr(num(S.conso))} L/100 km à ${eur(num(S.prix))}/L\n`+
+    `➡️ Aller : ${eur(ca)} (carburant ${eur(fuel)} + péage ${eur(num(S.pa))})${na?`, soit ${eur(sa)} × ${na}`:''}\n`+
+    `⬅️ Retour : ${eur(cr)} (carburant ${eur(fuel)} + péage ${eur(num(S.pr))})${nr?`, soit ${eur(sr)} × ${nr}`:''}\n`+
+    `Total : ${eur(ca+cr)}\n\nÀ rembourser à ${drv} :\n`+
     rows.map(r=>`• ${r.n} : ${eur(r.v)}${r.t==='aller + retour'?'':' ('+r.t+')'}`).join('\n');
   save();
 }
