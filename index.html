@@ -145,11 +145,23 @@ body:not(.el) .el,body.el .th{display:none}
 details.card summary{font:700 22px "Barlow Condensed",sans-serif;cursor:pointer;min-height:32px}
 details.card p{margin:10px 0}
 details.card a{color:var(--blue);font-weight:600}
+details.card h3.sub{margin:14px 0 6px}
+.steps{padding-left:20px;margin:8px 0}.steps li{margin:6px 0}
+#inst{background:var(--blue);color:#fff;margin:4px 0}
 .hint{font-size:13px;color:var(--mute);margin-top:4px}
 .hint a{color:var(--blue)}
 </style>
 <details class="card" id="aide">
   <summary>Aide</summary>
+  <h3 class="sub">Installer l'application</h3>
+  <button type="button" id="inst" hidden>Installer Covoit Club</button>
+  <ol class="steps">
+    <li><b>Android (Chrome) :</b> menu ⋮ en haut à droite → <i>Installer l'application</i> (ou <i>Ajouter à l'écran d'accueil</i>) → <i>Installer</i>.</li>
+    <li><b>iPhone (Safari) :</b> bouton Partager (carré avec flèche) → <i>Sur l'écran d'accueil</i> → <i>Ajouter</i>.</li>
+    <li><b>Ordinateur (Chrome, Edge) :</b> icône d'installation à droite de la barre d'adresse.</li>
+  </ol>
+  <p class="hint">L'icône apparaît ensuite avec vos autres applis. Les données (passagers, réglages) restent sur l'appareil. L'app se met à jour toute seule au lancement suivant une modification.</p>
+  <h3 class="sub">Utilisation</h3>
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
@@ -328,6 +340,11 @@ $('reset').onclick=()=>{
   ['dist','pa','pr','ra','rak','rr','rrk'].forEach(id=>$(id).value=S[id]);
   $('an').textContent='Touchez la carte';$('bn').textContent='—';setMode('a');msg('');renderPeople();calc();
 };
+
+let dip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').hidden=false});
+$('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice.catch(()=>{});dip=null;$('inst').hidden=true};
+addEventListener('appinstalled',()=>{$('inst').hidden=true});
 
 /* ---- Restauration ---- */
 ['a','b'].forEach(k=>{if(S[k]){place(k,S[k]);$(k+'n').textContent=S[k+'n']||'Point choisi'}});
