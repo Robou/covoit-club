@@ -134,12 +134,10 @@ details.card a{color:var(--blue);font-weight:600}
 .hint a{color:var(--blue)}
 </style>
 <details class="card" id="aide">
-  <summary>Aide &amp; réglages</summary>
+  <summary>Aide</summary>
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
-  <p><b>Fond de carte :</b> bouton en bas à gauche de la carte. Tracestrack demande une clé gratuite (compte sur <a href="https://console.tracestrack.com/" target="_blank" rel="noopener">console.tracestrack.com</a>).</p>
-  <label>Clé API Tracestrack<input id="ttk" autocomplete="off" placeholder="Collez votre clé"></label>
-  <p class="hint">La clé reste sur ce téléphone. La carte se recharge après saisie.</p>
+  <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
 
 <section class="ticket" aria-live="polite">
@@ -169,16 +167,13 @@ const map=L.map('map',{zoomControl:false}).setView([44.6,5.6],8);
 L.control.zoom({position:'bottomright'}).addTo(map);
 const wmts=(base,layer,fmt)=>`${base}SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${fmt}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
 const ignA='© IGN / cartes.gouv.fr';
-const ttKey=()=>{try{return localStorage.getItem('tt-key')||''}catch(e){return ''}};
 const bases={
-  'Tracestrack Topo':L.tileLayer(`https://tile.tracestrack.com/topo__/{z}/{x}/{y}.png?key=${ttKey()}`,{maxZoom:19,attribution:'© OpenStreetMap, Tracestrack'}),
   'Plan IGN v2':L.tileLayer(wmts('https://data.geopf.fr/wmts?','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),{maxZoom:19,attribution:ignA}),
-  'Plan IGN J+1':L.tileLayer(wmts('https://data.geopf.fr/wmts?','GEOGRAPHICALGRIDSYSTEMS.MAPS.BDUNI.J1','image/png'),{maxZoom:19,attribution:ignA}),
   'Scan 25 IGN':L.tileLayer(wmts('https://data.geopf.fr/private/wmts?apikey=ign_scan_ws&','GEOGRAPHICALGRIDSYSTEMS.MAPS','image/jpeg'),{maxZoom:18,maxNativeZoom:16,attribution:ignA}),
   'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'})
 };
-let bn='Tracestrack Topo';try{bn=localStorage.getItem('fond')||bn}catch(e){}
-if(!bases[bn]||(bn==='Tracestrack Topo'&&!ttKey())) bn=ttKey()?'Tracestrack Topo':'Plan IGN v2';
+let bn='Plan IGN v2';try{bn=localStorage.getItem('fond')||bn}catch(e){}
+if(!bases[bn]) bn='Plan IGN v2';
 bases[bn].addTo(map);
 L.control.layers(bases,null,{position:'bottomleft'}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('fond',e.name)}catch(x){}});
@@ -306,9 +301,6 @@ $('reset').onclick=()=>{
   ['dist','pa','pr'].forEach(id=>$(id).value=S[id]);
   $('an').textContent='Touchez la carte';$('bn').textContent='—';setMode('a');msg('');renderPeople();calc();
 };
-
-$('ttk').value=ttKey();
-$('ttk').onchange=()=>{try{localStorage.setItem('tt-key',$('ttk').value.trim());if($('ttk').value.trim())localStorage.setItem('fond','Tracestrack Topo')}catch(e){}location.reload()};
 
 /* ---- Restauration ---- */
 ['a','b'].forEach(k=>{if(S[k]){place(k,S[k]);$(k+'n').textContent=S[k+'n']||'Point choisi'}});
