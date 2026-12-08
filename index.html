@@ -55,6 +55,14 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 #msg{color:var(--mute);font-size:14px;min-height:21px;margin-top:6px}
 </style>
 <header><h1><span>A</span>Covoit Club</h1></header>
+<style>
+#ban{background:var(--acc);color:#1a1a1a;padding:10px max(14px,env(safe-area-inset-left));font-size:15px}
+#ban .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#ban p{margin:0;flex:1 1 220px}
+#ban button{background:#1a1a1a;color:#fff;min-height:40px}
+#ban .x{background:transparent;color:#1a1a1a;font-size:22px;padding:0 8px}
+</style>
+<div id="ban" hidden><div class="in"><p id="banT"></p><button id="banI" hidden>Installer</button><button id="banH">Comment ?</button><button class="x" id="banX" aria-label="Masquer">×</button></div></div>
 <main class="wrap">
 <div class="mapbox">
   <div id="map" role="application" aria-label="Carte : touchez pour placer le départ puis l'arrivée"></div>
@@ -157,7 +165,9 @@ details.card h3.sub{margin:14px 0 6px}
   <button type="button" id="inst" hidden>Installer Covoit Club</button>
   <ol class="steps">
     <li><b>Android (Chrome) :</b> menu ⋮ en haut à droite → <i>Installer l'application</i> (ou <i>Ajouter à l'écran d'accueil</i>) → <i>Installer</i>.</li>
-    <li><b>iPhone (Safari) :</b> bouton Partager (carré avec flèche) → <i>Sur l'écran d'accueil</i> → <i>Ajouter</i>.</li>
+    <li><b>Android (Firefox) :</b> menu ⋮ → <i>Ajouter à l'écran d'accueil</i> (ou <i>Installer</i>) → <i>Ajouter</i>.</li>
+    <li><b>Android (Samsung Internet) :</b> menu ≡ → <i>Ajouter la page à</i> → <i>Écran d'accueil</i>.</li>
+    <li><b>iPhone (Safari, Chrome ou Firefox) :</b> bouton Partager (carré avec flèche, parfois dans le menu) → <i>Sur l'écran d'accueil</i> → <i>Ajouter</i>.</li>
     <li><b>Ordinateur (Chrome, Edge) :</b> icône d'installation à droite de la barre d'adresse.</li>
   </ol>
   <p class="hint">L'icône apparaît ensuite avec vos autres applis. Les données (passagers, réglages) restent sur l'appareil. L'app se met à jour toute seule au lancement suivant une modification.</p>
@@ -342,9 +352,20 @@ $('reset').onclick=()=>{
 };
 
 let dip=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').hidden=false});
-$('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice.catch(()=>{});dip=null;$('inst').hidden=true};
-addEventListener('appinstalled',()=>{$('inst').hidden=true});
+const ua=navigator.userAgent,standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const howTo=/iPhone|iPad|iPod/.test(ua)?'touchez Partager (carré avec flèche) → « Sur l\'écran d\'accueil ».'
+  :/Firefox/.test(ua)?'dans Firefox : menu ⋮ → « Ajouter à l\'écran d\'accueil ».'
+  :/SamsungBrowser/.test(ua)?'menu ≡ → « Ajouter la page à » → « Écran d\'accueil ».'
+  :/Android/.test(ua)?'menu ⋮ → « Installer l\'application ».'
+  :'menu du navigateur → « Ajouter à l\'écran d\'accueil ».';
+let banOff=false;try{banOff=localStorage.getItem('ban-off')==='1'}catch(e){}
+if(!standalone&&!banOff&&/Android|iPhone|iPad|iPod/.test(ua)){$('banT').textContent='Installez Covoit Club sur votre téléphone : '+howTo;$('ban').hidden=false}
+$('banX').onclick=()=>{$('ban').hidden=true;try{localStorage.setItem('ban-off','1')}catch(e){}};
+$('banH').onclick=()=>{$('aide').open=true;$('aide').scrollIntoView({behavior:'smooth'})};
+$('banI').onclick=()=>$('inst').onclick();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').hidden=false;$('banI').hidden=false});
+$('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice.catch(()=>{});dip=null;$('inst').hidden=true;$('banI').hidden=true};
+addEventListener('appinstalled',()=>{$('inst').hidden=true;$('ban').hidden=true});
 
 /* ---- Restauration ---- */
 ['a','b'].forEach(k=>{if(S[k]){place(k,S[k]);$(k+'n').textContent=S[k+'n']||'Point choisi'}});

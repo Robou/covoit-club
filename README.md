@@ -12,7 +12,9 @@ PWA de répartition des frais de covoiturage pour les sorties du club.
 Adresse : https://robou.github.io/covoit-club/
 
 - **Android (Chrome)** : menu ⋮ → *Installer l'application* (ou *Ajouter à l'écran d'accueil*) → *Installer*.
-- **iPhone (Safari)** : bouton Partager → *Sur l'écran d'accueil* → *Ajouter*.
+- **Android (Firefox)** : menu ⋮ → *Ajouter à l'écran d'accueil* (ou *Installer*) → *Ajouter*.
+- **Android (Samsung Internet)** : menu ≡ → *Ajouter la page à* → *Écran d'accueil*.
+- **iPhone (Safari, Chrome ou Firefox)** : bouton Partager → *Sur l'écran d'accueil* → *Ajouter*.
 - **Ordinateur (Chrome, Edge)** : icône d'installation à droite de la barre d'adresse.
 
 Les données restent sur l'appareil. L'app se met à jour toute seule au lancement suivant une modification.
