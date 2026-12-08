@@ -76,13 +76,28 @@ label input{margin-top:4px;color:var(--ink)}
 .unit{position:relative}.unit input{padding-right:58px}
 .unit i{position:absolute;right:12px;top:37px;font-style:normal;color:var(--mute);font-size:14px}
 .full{grid-column:1/-1}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;background:transparent;border-radius:0;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+body:not(.el) .el,body.el .th{display:none}
+.sub{font-weight:600;font-size:15px;margin:4px 0 -4px}
 </style>
 <section class="card">
   <h2>Trajet &amp; véhicule</h2>
   <div class="grid">
     <label class="full unit">Distance aller (km, identique au retour)<input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
-    <label class="unit">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i></label>
-    <label class="unit">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i><span class="hint"><a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">Voir les prix</a></span></label>
+    <div class="full seg" role="group" aria-label="Motorisation"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button></div>
+    <label class="unit th">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i></label>
+    <label class="unit th">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i><span class="hint"><a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">Voir les prix</a></span></label>
+    <label class="unit el">Consommation<input id="consoE" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh/100</i></label>
+    <label class="unit el">Prix électricité<input id="prixE" type="number" inputmode="decimal" min="0" step="0.01"><i>€/kWh</i><span class="hint">Tarif de recharge à domicile</span></label>
+    <label class="chk full el"><input type="checkbox" id="pertes"> Ajouter 10 % de pertes de recharge</label>
+    <p class="sub full el">Recharges payées en route (facultatif)</p>
+    <label class="unit el">Recharge aller<input id="ra" type="number" inputmode="decimal" min="0" step="0.01"><i>€</i></label>
+    <label class="unit el">Énergie aller<input id="rak" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh</i></label>
+    <label class="unit el">Recharge retour<input id="rr" type="number" inputmode="decimal" min="0" step="0.01"><i>€</i></label>
+    <label class="unit el">Énergie retour<input id="rrk" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh</i></label>
+    <p class="hint full el">Montant et kWh figurent dans l'appli ou sur le reçu de la borne. Ces kWh sont retirés de l'estimation au tarif domicile.</p>
     <label class="unit">Péage aller<input id="pa" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
     <label class="unit">Péage retour<input id="pr" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
   </div>
@@ -136,7 +151,7 @@ details.card a{color:var(--blue);font-weight:600}
 <details class="card" id="aide">
   <summary>Aide</summary>
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
-  <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
+  <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
 
@@ -156,7 +171,7 @@ const $ = id => document.getElementById(id);
 const eur = v => v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='covoit-club-v1';
-const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,driver:'',dp:true,people:[],mode:'a'};
+const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',driver:'',dp:true,people:[],mode:'a'};
 let S;
 try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S={...def}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -238,7 +253,10 @@ $('sf').onsubmit=async e=>{
 };
 
 /* ---- Formulaire ---- */
-['dist','conso','prix','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;calc()}});
+['dist','conso','prix','consoE','prixE','ra','rak','rr','rrk','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;calc()}});
+const setE=e=>{S.energie=e;document.body.classList.toggle('el',e==='el');$('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');calc()};
+$('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');
+$('pertes').checked=S.pertes;$('pertes').onchange=()=>{S.pertes=$('pertes').checked;calc()};
 $('dp').checked=S.dp;$('dp').onchange=()=>{S.dp=$('dp').checked;calc()};
 
 function renderPeople(){
@@ -261,14 +279,17 @@ $('af').onsubmit=e=>{
 /* ---- Calcul ---- */
 let summary='';
 function calc(){
-  const d=num(S.dist),fuel=d*num(S.conso)/100*num(S.prix);
-  const ca=fuel+num(S.pa),cr=fuel+num(S.pr);
+  const d=num(S.dist),el=S.energie==='el';
+  let fA,fR;
+  if(el){const E=d*num(S.consoE)/100,k=num(S.prixE)*(S.pertes?1.1:1),leg=(kw,e)=>Math.max(0,E-num(kw))*k+num(e);fA=leg(S.rak,S.ra);fR=leg(S.rrk,S.rr)}
+  else fA=fR=d*num(S.conso)/100*num(S.prix);
+  const ca=fA+num(S.pa),cr=fR+num(S.pr),lbl=el?'électricité':'carburant';
   const pa=S.people.filter(p=>p.al),pr=S.people.filter(p=>p.re);
   const na=pa.length+(S.dp?1:0),nr=pr.length+(S.dp?1:0);
   const sa=na?ca/na:0,sr=nr?cr/nr:0;
   const drv=S.driver.trim()||'Conducteur';
   $('total').textContent=eur(ca+cr);
-  $('sub').textContent=`Carburant ${eur(fuel*2)} · péages ${eur(num(S.pa)+num(S.pr))}`;
+  $('sub').textContent=`${el?'Électricité':'Carburant'} ${eur(fA+fR)} · péages ${eur(num(S.pa)+num(S.pr))}`;
   $('sa').textContent=na?`${eur(sa)} × ${na}`:'—';
   $('sr').textContent=nr?`${eur(sr)} × ${nr}`:'—';
   $('ta').textContent=`Total aller : ${eur(ca)}`;$('tr').textContent=`Total retour : ${eur(cr)}`;
@@ -282,9 +303,10 @@ function calc(){
   const trip=S.an&&S.bn?`${S.an} → ${S.bn}`:'Sortie club';
   const fr=v=>v.toLocaleString('fr-FR');
   summary=`🚗 Covoit ${trip} (${fr(d)} km × 2)\n`+
-    `⛽ ${fr(num(S.conso))} L/100 km à ${eur(num(S.prix))}/L\n`+
-    `➡️ Aller : ${eur(ca)} (carburant ${eur(fuel)} + péage ${eur(num(S.pa))})${na?`, soit ${eur(sa)} × ${na}`:''}\n`+
-    `⬅️ Retour : ${eur(cr)} (carburant ${eur(fuel)} + péage ${eur(num(S.pr))})${nr?`, soit ${eur(sr)} × ${nr}`:''}\n`+
+    (el?`🔌 ${fr(num(S.consoE))} kWh/100 km à ${eur(num(S.prixE))}/kWh${S.pertes?' (+10 % pertes)':''}\n`
+       :`⛽ ${fr(num(S.conso))} L/100 km à ${eur(num(S.prix))}/L\n`)+
+    `➡️ Aller : ${eur(ca)} (${lbl} ${eur(fA)}${el&&num(S.ra)?` dont borne ${eur(num(S.ra))}`:''} + péage ${eur(num(S.pa))})${na?`, soit ${eur(sa)} × ${na}`:''}\n`+
+    `⬅️ Retour : ${eur(cr)} (${lbl} ${eur(fR)}${el&&num(S.rr)?` dont borne ${eur(num(S.rr))}`:''} + péage ${eur(num(S.pr))})${nr?`, soit ${eur(sr)} × ${nr}`:''}\n`+
     `Total : ${eur(ca+cr)}\n\nÀ rembourser à ${drv} :\n`+
     rows.map(r=>`• ${r.n} : ${eur(r.v)}${r.t==='aller + retour'?'':' ('+r.t+')'}`).join('\n');
   save();
@@ -302,8 +324,8 @@ $('reset').onclick=()=>{
   armed=false;$('reset').textContent='Nouveau trajet';
   ['a','b'].forEach(k=>{if(mk[k]){map.removeLayer(mk[k]);mk[k]=null}S[k]=null;S[k+'n']='';});
   if(line){map.removeLayer(line);line=null}
-  S.dist='';S.pa=0;S.pr=0;S.people.forEach(p=>{p.al=true;p.re=true});
-  ['dist','pa','pr'].forEach(id=>$(id).value=S[id]);
+  S.dist='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';S.people.forEach(p=>{p.al=true;p.re=true});
+  ['dist','pa','pr','ra','rak','rr','rrk'].forEach(id=>$(id).value=S[id]);
   $('an').textContent='Touchez la carte';$('bn').textContent='—';setMode('a');msg('');renderPeople();calc();
 };
 
@@ -311,7 +333,7 @@ $('reset').onclick=()=>{
 ['a','b'].forEach(k=>{if(S[k]){place(k,S[k]);$(k+'n').textContent=S[k+'n']||'Point choisi'}});
 setMode(S.a&&!S.b?'b':'a');
 if(S.a&&S.b) route(true); else if(S.a) map.setView(S.a,10);
-renderPeople();calc();
+setE(S.energie);renderPeople();calc();
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
