@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Covoit Club</title>
+<meta name="theme-color" content="#1d4fa3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: pratique, direct, comme un ticket de péage
+   IDEA: panneau d'autoroute français + ticket de caisse
+   PICTURE: la carte du trajet, puis le ticket de répartition
+   COLOUR/TYPE: bleu autoroute, blanc, accent jaune balisage ; Barlow (lettrage routier)
+   LAYOUT: une colonne mobile, carte en haut, ticket en bas */
+:root{color-scheme:light dark;--blue:#1d4fa3;--bg:light-dark(#f4f6fa,#0e1728);--card:light-dark(#fff,#16223a);--ink:light-dark(#101828,#eef2f8);--mute:light-dark(#5b6576,#9aa7bd);--line:light-dark(#dde3ec,#273652);--acc:#f5c400;--red:#d23b2f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0;line-height:1.05}
+h2{font-size:22px;margin-bottom:10px}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 120px}
+input,button{font:inherit;font-size:16px;color:inherit}
+input{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 14px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.nowrap{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:14px max(14px,env(safe-area-inset-left)) 12px}
+header h1{font-size:32px;max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px;font-size:22px}
+.mapbox{position:relative;height:44vh;min-height:280px;border-radius:14px;overflow:hidden;margin-top:14px;border:1px solid var(--line)}
+#map{position:absolute;inset:0}
+.modes{position:absolute;z-index:500;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap}
+.modes button{background:#fff;color:#101828;box-shadow:0 2px 8px #0003}
+.modes button[aria-pressed=true]{background:var(--blue);color:#fff}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px #0006;display:grid;place-items:center}
+.pin b{transform:rotate(45deg);color:#fff;font-size:14px}
+.search{display:flex;gap:8px;margin-top:10px}
+.search button{background:var(--blue);color:#fff}
+#hits{list-style:none;margin:6px 0 0;padding:0}
+#hits li button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);margin-top:4px;font-weight:500}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;font-size:15px}
+.trip div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.trip small{color:var(--mute);display:block;font-size:13px}
+#msg{color:var(--mute);font-size:14px;min-height:21px;margin-top:6px}
+</style>
+<header><h1><span>A</span>Covoit Club</h1></header>
+<main class="wrap">
+<div class="mapbox">
+  <div id="map" role="application" aria-label="Carte : touchez pour placer le départ puis l'arrivée"></div>
+  <div class="modes">
+    <button id="mA" aria-pressed="true">● Départ</button>
+    <button id="mB" aria-pressed="false">● Arrivée</button>
+    <button id="geo" aria-label="Ma position comme départ">◎ Ma position</button>
+  </div>
+</div>
+<form class="search" id="sf"><input id="q" placeholder="Rechercher un lieu (ex. Ailefroide)" autocomplete="off"><button>Chercher</button></form>
+<ul id="hits"></ul>
+<div class="trip"><div><small>Départ</small><span id="an">Touchez la carte</span></div><div><small>Arrivée</small><span id="bn">—</span></div></div>
+<div id="msg"></div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{font-size:14px;color:var(--mute);display:block}
+label input{margin-top:4px;color:var(--ink)}
+.unit{position:relative}.unit input{padding-right:58px}
+.unit i{position:absolute;right:12px;bottom:11px;font-style:normal;color:var(--mute);font-size:14px}
+.full{grid-column:1/-1}
+</style>
+<section class="card">
+  <h2>Trajet &amp; véhicule</h2>
+  <div class="grid">
+    <label class="full unit">Distance aller (km, identique au retour)<input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
+    <label class="unit">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i></label>
+    <label class="unit">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i></label>
+    <label class="unit">Péage aller<input id="pa" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+    <label class="unit">Péage retour<input id="pr" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+  </div>
+</section>
+
+<style>
+.people{list-style:none;margin:12px 0 0;padding:0}
+.people li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.people .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg{background:transparent;border:1.5px solid var(--line);color:var(--mute);padding:0 10px}
+.tg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.del{background:transparent;color:var(--mute);font-size:22px;padding:0}
+.add{display:flex;gap:8px;margin-top:12px}.add button{background:var(--blue);color:#fff}
+.chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px;color:var(--ink)}
+.chk input{width:22px;height:22px;min-height:0}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+</style>
+<section class="card">
+  <h2>Équipage</h2>
+  <label>Conducteur (a avancé les frais)<input id="driver" placeholder="Prénom du conducteur"></label>
+  <label class="chk"><input type="checkbox" id="dp"> Le conducteur paie sa part</label>
+  <ul class="people" id="people"></ul>
+  <form class="add" id="af"><input id="pn" placeholder="Ajouter un passager" autocomplete="off"><button>Ajouter</button></form>
+</section>
+
+<style>
+.ticket{background:var(--card);border-radius:14px;margin-top:14px;border:1px solid var(--line);overflow:hidden}
+.ticket .top{background:var(--acc);color:#1a1a1a;padding:14px 16px;display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.ticket .top b{font:700 clamp(34px,9vw,48px)/1 "Barlow Condensed",sans-serif}
+.legs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+.legs div{background:var(--card);padding:10px 16px;font-size:14px;color:var(--mute)}
+.legs strong{display:block;color:var(--ink);font-size:17px}
+.owe{list-style:none;margin:0;padding:6px 16px 4px}
+.owe li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:18px}
+.owe li em{font-style:normal;color:var(--mute);font-size:14px;display:block}
+.owe li b{font:700 24px "Barlow Condensed",sans-serif;white-space:nowrap}
+.owe li.me b{color:var(--mute)}
+.acts{display:flex;gap:8px;padding:12px 16px 16px;flex-wrap:wrap}
+.acts button{flex:1;background:var(--blue);color:#fff}
+.acts button.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+#toast{font-size:14px;color:var(--mute);padding:0 16px 12px;min-height:20px}
+</style>
+<section class="ticket" aria-live="polite">
+  <div class="top"><div>Total des frais<br><span id="sub" style="font-size:14px"></span></div><b id="total">0,00 €</b></div>
+  <div class="legs"><div>Part aller<strong id="sa">—</strong></div><div>Part retour<strong id="sr">—</strong></div></div>
+  <ul class="owe" id="owe"></ul>
+  <div class="acts"><button id="share">Partager</button><button id="copy" class="ghost">Copier</button><button id="reset" class="ghost">Nouveau trajet</button></div>
+  <div id="toast"></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const eur = v => v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='covoit-club-v1';
+const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,driver:'',dp:true,people:[],mode:'a'};
+let S;
+try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S={...def}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0};
+
+/* ---- Carte ---- */
+const map=L.map('map',{zoomControl:false}).setView([44.6,5.6],8);
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+const pin=(c,t)=>L.divIcon({className:'',html:`<div class="pin" style="background:${c}"><b>${t}</b></div>`,iconSize:[30,30],iconAnchor:[15,30]});
+const mk={a:null,b:null};let line=null;
+function place(k,ll){
+  S[k]=[ll.lat??ll[0],ll.lng??ll[1]];
+  if(mk[k]) mk[k].setLatLng(S[k]);
+  else mk[k]=L.marker(S[k],{icon:pin(k==='a'?'#1d4fa3':'#d23b2f',k==='a'?'D':'A'),draggable:true}).addTo(map)
+    .on('dragend',e=>{place(k,e.target.getLatLng());named(k);route()});
+}
+function setMode(m){S.mode=m;$('mA').setAttribute('aria-pressed',m==='a');$('mB').setAttribute('aria-pressed',m==='b')}
+$('mA').onclick=()=>setMode('a');$('mB').onclick=()=>setMode('b');
+map.on('click',e=>{const k=S.mode;place(k,e.latlng);named(k);if(k==='a')setMode('b');route()});
+$('geo').onclick=()=>{
+  if(!navigator.geolocation){msg('Géolocalisation indisponible');return}
+  msg('Localisation…');
+  navigator.geolocation.getCurrentPosition(p=>{place('a',[p.coords.latitude,p.coords.longitude]);named('a');setMode('b');map.setView(S.a,11);route()},
+    ()=>msg('Position refusée ou introuvable'),{enableHighAccuracy:true,timeout:10000});
+};
+const msg=t=>$('msg').textContent=t;
+
+async function named(k){
+  $(k+'n').textContent='…';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${S[k][0]}&lon=${S[k][1]}`);
+    const j=await r.json(),a=j.address||{};
+    S[k+'n']=a.village||a.town||a.city||a.hamlet||a.municipality||j.name||(j.display_name||'').split(',')[0]||'Point choisi';
+  }catch(e){S[k+'n']=S[k].map(v=>v.toFixed(3)).join(', ')}
+  $(k+'n').textContent=S[k+'n'];save();
+}
+async function route(keep){
+  if(!S.a||!S.b){save();return}
+  msg('Calcul de l\'itinéraire…');
+  try{
+    const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${S.a[1]},${S.a[0]};${S.b[1]},${S.b[0]}?overview=full&geometries=geojson`);
+    const j=await r.json();
+    if(j.code!=='Ok'||!j.routes.length) throw 0;
+    const rt=j.routes[0];
+    if(!(keep&&num(S.dist))){S.dist=Math.round(rt.distance/100)/10;$('dist').value=S.dist}
+    if(line) map.removeLayer(line);
+    line=L.geoJSON(rt.geometry,{style:{color:'#1d4fa3',weight:5,opacity:.85}}).addTo(map);
+    map.fitBounds(line.getBounds(),{padding:[40,40]});
+    const h=Math.floor(rt.duration/3600),m=Math.round(rt.duration%3600/60);
+    msg(`Itinéraire : ${String(S.dist).replace('.',',')} km, environ ${h?h+' h ':''}${m} min. Distance modifiable ci-dessous.`);
+  }catch(e){msg('Itinéraire indisponible (hors ligne ?) : saisissez la distance à la main.')}
+  calc();
+}
+
+$('sf').onsubmit=async e=>{
+  e.preventDefault();const q=$('q').value.trim();if(!q)return;
+  $('hits').innerHTML='<li class="empty">Recherche…</li>';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=fr,it,ch,es&accept-language=fr&q=${encodeURIComponent(q)}`);
+    const j=await r.json();
+    $('hits').innerHTML=j.length?j.map((h,i)=>`<li><button type="button" data-i="${i}">${esc(h.display_name)}</button></li>`).join(''):'<li class="empty">Aucun résultat</li>';
+    $('hits').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const h=j[b.dataset.i],k=S.mode;place(k,[+h.lat,+h.lon]);S[k+'n']=h.name||h.display_name.split(',')[0];$(k+'n').textContent=S[k+'n'];
+      $('hits').innerHTML='';$('q').value='';map.setView(S[k],12);if(k==='a')setMode('b');route();
+    });
+  }catch(err){$('hits').innerHTML='<li class="empty">Recherche indisponible</li>'}
+};
+
+/* ---- Formulaire ---- */
+['dist','conso','prix','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;calc()}});
+$('dp').checked=S.dp;$('dp').onchange=()=>{S.dp=$('dp').checked;calc()};
+
+function renderPeople(){
+  $('people').innerHTML=S.people.length?S.people.map((p,i)=>`<li><span class="n">${esc(p.n)}</span>
+    <button class="tg" data-i="${i}" data-k="al" aria-pressed="${p.al}">Aller</button>
+    <button class="tg" data-i="${i}" data-k="re" aria-pressed="${p.re}">Retour</button>
+    <button class="del" data-i="${i}" aria-label="Retirer ${esc(p.n)}">×</button></li>`).join('')
+    :'<li class="empty" style="display:block">Aucun passager. Ajoutez les membres du club ci-dessous ; ils restent enregistrés pour les prochaines sorties.</li>';
+}
+$('people').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  if(b.classList.contains('del')) S.people.splice(i,1); else S.people[i][b.dataset.k]=!S.people[i][b.dataset.k];
+  renderPeople();calc();
+};
+$('af').onsubmit=e=>{
+  e.preventDefault();const n=$('pn').value.trim();if(!n)return;
+  S.people.push({n,al:true,re:true});$('pn').value='';renderPeople();calc();
+};
+
+/* ---- Calcul ---- */
+let summary='';
+function calc(){
+  const d=num(S.dist),fuel=d*num(S.conso)/100*num(S.prix);
+  const ca=fuel+num(S.pa),cr=fuel+num(S.pr);
+  const pa=S.people.filter(p=>p.al),pr=S.people.filter(p=>p.re);
+  const na=pa.length+(S.dp?1:0),nr=pr.length+(S.dp?1:0);
+  const sa=na?ca/na:0,sr=nr?cr/nr:0;
+  const drv=S.driver.trim()||'Conducteur';
+  $('total').textContent=eur(ca+cr);
+  $('sub').textContent=`Carburant ${eur(fuel*2)} · péages ${eur(num(S.pa)+num(S.pr))}`;
+  $('sa').textContent=na?`${eur(sa)} × ${na}`:'—';
+  $('sr').textContent=nr?`${eur(sr)} × ${nr}`:'—';
+  const rows=S.people.filter(p=>p.al||p.re).map(p=>{
+    const v=(p.al?sa:0)+(p.re?sr:0);
+    return {n:p.n,v,t:p.al&&p.re?'aller + retour':p.al?'aller seul':'retour seul'};
+  });
+  let html=rows.map(r=>`<li><span>${esc(r.n)}<em>${r.t}</em></span><b>${eur(r.v)}</b></li>`).join('');
+  if(S.dp&&rows.length) html+=`<li class="me"><span>${esc(drv)}<em>part du conducteur, déjà payée</em></span><b>${eur(sa+sr)}</b></li>`;
+  $('owe').innerHTML=html||'<li class="empty">Ajoutez des passagers pour voir la répartition.</li>';
+  const trip=S.an&&S.bn?`${S.an} → ${S.bn}`:'Sortie club';
+  summary=`🚗 Covoit ${trip} (${d.toLocaleString('fr-FR')} km × 2)\nTotal : ${eur(ca+cr)} (carburant ${eur(fuel*2)}, péages ${eur(num(S.pa)+num(S.pr))})\nÀ rembourser à ${drv} :\n`+
+    rows.map(r=>`• ${r.n} : ${eur(r.v)}${r.t==='aller + retour'?'':' ('+r.t+')'}`).join('\n');
+  save();
+}
+
+const toast=t=>{$('toast').textContent=t;setTimeout(()=>$('toast').textContent='',2500)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary);toast('Récapitulatif copié')}catch(e){toast('Copie impossible')}};
+$('share').onclick=async()=>{
+  if(navigator.share){try{await navigator.share({text:summary})}catch(e){}}
+  else $('copy').onclick();
+};
+let armed=false;
+$('reset').onclick=()=>{
+  if(!armed){armed=true;$('reset').textContent='Confirmer ?';setTimeout(()=>{armed=false;$('reset').textContent='Nouveau trajet'},3000);return}
+  armed=false;$('reset').textContent='Nouveau trajet';
+  ['a','b'].forEach(k=>{if(mk[k]){map.removeLayer(mk[k]);mk[k]=null}S[k]=null;S[k+'n']='';});
+  if(line){map.removeLayer(line);line=null}
+  S.dist='';S.pa=0;S.pr=0;S.people.forEach(p=>{p.al=true;p.re=true});
+  ['dist','pa','pr'].forEach(id=>$(id).value=S[id]);
+  $('an').textContent='Touchez la carte';$('bn').textContent='—';setMode('a');msg('');renderPeople();calc();
+};
+
+/* ---- Restauration ---- */
+['a','b'].forEach(k=>{if(S[k]){place(k,S[k]);$(k+'n').textContent=S[k+'n']||'Point choisi'}});
+setMode(S.a&&!S.b?'b':'a');
+if(S.a&&S.b) route(true); else if(S.a) map.setView(S.a,10);
+renderPeople();calc();
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
