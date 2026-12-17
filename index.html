@@ -36,13 +36,19 @@ button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 14px
 <body>
 <style>
 header{background:var(--blue);color:#fff;padding:14px max(14px,env(safe-area-inset-left)) 12px}
-header h1{font-size:32px;max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header .hd{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#reset{flex:none}header h1{white-space:nowrap}
+@media(max-width:420px){body.adv header h1>span{display:none}}
+header h1{font-size:24px;display:flex;align-items:center;gap:8px}
+.badge{font:600 12px Barlow,sans-serif;background:var(--acc);color:#1a1a1a;border-radius:6px;padding:3px 8px}
+#reset{background:transparent;border:1.5px solid #ffffff99;color:#fff;font-size:14px;min-height:40px;padding:0 10px}
+#reset.arm{background:#fff;color:var(--red);border-color:#fff}
 header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px;font-size:22px}
 .mapbox{position:relative;height:44vh;min-height:280px;border-radius:14px;overflow:hidden;margin-top:14px;border:1px solid var(--line)}
 #map{position:absolute;inset:0}
-.modes{position:absolute;z-index:500;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap}
-.modes button{background:#fff;color:#101828;box-shadow:0 2px 8px #0003}
-.modes button[aria-pressed=true]{background:var(--blue);color:#fff}
+.modes{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.modes button{flex:none;background:var(--card);border:1.5px solid var(--line);color:var(--ink);min-height:40px;padding:0 12px}
+.modes button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px #0006;display:grid;place-items:center}
 .pin b{transform:rotate(45deg);color:#fff;font-size:14px}
 .search{display:flex;gap:8px;margin-top:10px}
@@ -54,24 +60,27 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 .trip small{color:var(--mute);display:block;font-size:13px}
 #msg{color:var(--mute);font-size:14px;min-height:21px;margin-top:6px}
 </style>
-<header><h1><span>A</span>Covoit Club</h1></header>
+<header><div class="hd"><h1><span>A</span>Covoit Club<em class="badge adv">Avancé</em></h1><button type="button" id="reset">Nouveau trajet</button></div></header>
 <style>
 #ban{background:var(--acc);color:#1a1a1a;padding:10px max(14px,env(safe-area-inset-left));font-size:15px}
-#ban .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#ban p{margin:0;flex:1 1 220px}
+#ban .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center}
+#ban p{margin:0;flex:1;font-size:14px;line-height:1.3;cursor:pointer}
 #ban button{background:#1a1a1a;color:#fff;min-height:40px}
 #ban .x{background:transparent;color:#1a1a1a;font-size:22px;padding:0 8px}
 </style>
-<div id="ban" hidden><div class="in"><p id="banT"></p><button id="banI" hidden>Installer</button><button id="banH">Comment ?</button><button class="x" id="banX" aria-label="Masquer">×</button></div></div>
+<div id="ban" hidden><div class="in"><p id="banT"></p><button id="banI" hidden>Installer</button><button class="x" id="banX" aria-label="Masquer">×</button></div></div>
 <main class="wrap">
 <style>
-.advrow{display:flex;justify-content:flex-end;margin-top:12px}
-#advB{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
-#advB[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.advrow{display:flex;margin-top:12px}
+#advB{background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;padding:0 2px}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .2s;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .2s}
+#advB[aria-checked=true] .sw{background:var(--blue)}#advB[aria-checked=true] .sw::after{left:21px}
+#advB small{font-weight:500;color:var(--mute)}
 .advbox{margin-top:8px;font-size:14px;color:var(--mute)}
 .advbox .chk{margin-top:6px}
 </style>
-<div class="advrow"><button type="button" id="advB" aria-pressed="false">⚙ Mode avancé</button></div>
+<div class="advrow"><button type="button" id="advB" role="switch" aria-checked="false"><span class="sw"></span>⚙ Mode avancé <small id="advS">désactivé</small></button></div>
 <style>
 .legtab{margin-top:8px}
 .rOnly{margin-top:8px}
@@ -79,24 +88,21 @@ body:not(.ret) .rOnly{display:none}
 body.ret .mapbox{outline:3px solid var(--red);outline-offset:-3px}
 </style>
 <div class="seg adv legtab" role="group" aria-label="Trajet affiché sur la carte"><button type="button" id="lA" aria-pressed="true">➡️ Aller</button><button type="button" id="lR" aria-pressed="false">⬅️ Retour</button></div>
-<label class="chk rOnly"><input type="checkbox" id="rLink"> Retour par le même trajet que l'aller</label>
+<label class="chk rOnly"><input type="checkbox" id="rLink"> ⚙ Retour par le même trajet que l'aller</label>
+<div class="modes" role="group" aria-label="Que placer sur la carte">
+  <button type="button" id="mA" aria-pressed="true">● Départ</button>
+  <button type="button" id="mB" aria-pressed="false">● Arrivée</button>
+  <button type="button" id="mV" class="adv" aria-pressed="false">⚙ ＋ Étape</button>
+  <button type="button" id="geo" aria-label="Ma position comme départ">◎ Ma position</button>
+</div>
 <div class="mapbox" style="margin-top:8px">
   <div id="map" role="application" aria-label="Carte : touchez pour placer le départ puis l'arrivée"></div>
-  <div class="modes">
-    <button id="mA" aria-pressed="true">● Départ</button>
-    <button id="mB" aria-pressed="false">● Arrivée</button>
-    <button id="mV" class="adv" aria-pressed="false">＋ Étape</button>
-    <button id="geo" aria-label="Ma position comme départ">◎ Ma position</button>
-  </div>
 </div>
 <form class="search" id="sf"><input id="q" placeholder="Rechercher un lieu (ex. Ailefroide)" autocomplete="off"><button>Chercher</button></form>
 <ul id="hits"></ul>
 <div class="trip"><div><small>Départ</small><span id="an">Touchez la carte</span></div><div><small>Arrivée</small><span id="bn">—</span></div></div>
 <div id="msg"></div>
-<div class="advbox adv">
-  Choisissez <b>Aller</b> ou <b>Retour</b> pour tracer chaque trajet ; seule la distance du trajet affiché est mise à jour. Pour imposer un passage, touchez <b>＋ Étape</b> puis la carte, dans l'ordre du trajet. Touchez une étape pour la retirer.
-  <label class="chk"><input type="checkbox" id="noMw"> Éviter les autoroutes</label>
-</div>
+<div class="advbox adv"><label class="chk"><input type="checkbox" id="noMw"> ⚙ Éviter les autoroutes</label></div>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -115,13 +121,13 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
   <h2>Trajet &amp; véhicule</h2>
   <div class="grid">
     <label class="full unit">Distance aller<span class="nadv"> (km, identique au retour)</span><input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
-    <label class="full unit adv">Distance retour<input id="distR" type="number" inputmode="decimal" min="0" step="0.1" placeholder="comme l'aller"><i>km</i><span class="hint">Vide = même distance qu'à l'aller</span></label>
-    <div class="full seg" role="group" aria-label="Mode de calcul"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button><button type="button" id="eIk" class="adv">Barème</button></div>
-    <label class="full unit ik">Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex. 0,30"><i>€/km</i><span class="hint">Montant au km du barème du club ; les péages s'ajoutent (mettez 0 s'ils sont inclus).</span></label>
-    <label class="unit th">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i></label>
-    <label class="unit th">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i><span class="hint"><a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">Voir les prix</a></span></label>
-    <label class="unit el">Consommation<input id="consoE" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh/100</i></label>
-    <label class="unit el">Prix électricité<input id="prixE" type="number" inputmode="decimal" min="0" step="0.01"><i>€/kWh</i><span class="hint">Tarif de recharge à domicile</span></label>
+    <label class="full unit adv">⚙ Distance retour<input id="distR" type="number" inputmode="decimal" min="0" step="0.1" placeholder="comme l'aller"><i>km</i><span class="hint">Vide = même distance qu'à l'aller</span></label>
+    <div class="full seg" role="group" aria-label="Mode de calcul"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button><button type="button" id="eIk" class="adv">⚙ Barème</button></div>
+    <label class="full unit ik">⚙ Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex. 0,30"><i>€/km</i><span class="hint">Montant au km du barème du club ; les péages s'ajoutent (mettez 0 s'ils sont inclus).</span></label>
+    <label class="unit th">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i><span class="hint dflt" data-f="conso">Valeur par défaut, à vérifier</span></label>
+    <label class="unit th">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i><span class="hint"><a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">Voir les prix</a></span><span class="hint dflt" data-f="prix">Valeur par défaut, à vérifier</span></label>
+    <label class="unit el">Consommation<input id="consoE" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh/100</i><span class="hint dflt" data-f="consoE">Valeur par défaut, à vérifier</span></label>
+    <label class="unit el">Prix électricité<input id="prixE" type="number" inputmode="decimal" min="0" step="0.01"><i>€/kWh</i><span class="hint">Tarif de recharge à domicile</span><span class="hint dflt" data-f="prixE">Valeur par défaut, à vérifier</span></label>
     <label class="chk full el"><input type="checkbox" id="pertes"> Ajouter 10 % de pertes de recharge</label>
     <p class="sub full el">Recharges payées en route (facultatif)</p>
     <label class="unit el">Recharge aller<input id="ra" type="number" inputmode="decimal" min="0" step="0.01"><i>€</i></label>
@@ -129,8 +135,8 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
     <label class="unit el">Recharge retour<input id="rr" type="number" inputmode="decimal" min="0" step="0.01"><i>€</i></label>
     <label class="unit el">Énergie retour<input id="rrk" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh</i></label>
     <p class="hint full el">Montant et kWh figurent dans l'appli ou sur le reçu de la borne. Ces kWh sont retirés de l'estimation au tarif domicile.</p>
-    <label class="unit">Péage aller<input id="pa" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
-    <label class="unit">Péage retour<input id="pr" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+    <label class="unit">Péage aller<input id="pa" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+    <label class="unit">Péage retour<input id="pr" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
   </div>
 </section>
 
@@ -150,12 +156,13 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
 .kms .pt.on{border-style:solid;border-color:#b45309;color:#b45309}
 .kms .pt.wait{background:#b45309;color:#fff;border-color:#b45309}
 .kms .ptx{background:transparent;color:var(--mute);min-height:40px;padding:0 8px}
+.kms .ptog{background:transparent;color:var(--blue);font-weight:500;font-size:14px;padding:0 4px;min-height:36px}
 </style>
 <section class="card">
   <h2>Équipage</h2>
   <label>Conducteur (a avancé les frais)<input id="driver" placeholder="Prénom du conducteur"></label>
   <label class="chk"><input type="checkbox" id="dp"> Le conducteur paie sa part</label>
-  <p class="hint adv">Passager pris en route : touchez « 📍 Monte où ? » puis la carte (et « Descend où ? » pour le retour). Chaque tronçon est partagé entre les personnes présentes dans la voiture.</p>
+  <p class="hint adv">⚙ Passager pris en route : touchez « 📍 Pris en route ? » sous son nom.</p>
   <ul class="people" id="people"></ul>
   <form class="add" id="af"><input id="pn" placeholder="Ajouter un passager" autocomplete="off"><button>Ajouter</button></form>
 </section>
@@ -177,6 +184,8 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
 .acts button{flex:1;background:var(--blue);color:#fff}
 .acts button.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 #toast{font-size:14px;color:var(--mute);padding:0 16px 12px;min-height:20px}
+#warn{margin:0;padding:10px 16px;background:light-dark(#fdecea,#3a1717);color:light-dark(#9b1c13,#ffb4ab);font-size:15px;font-weight:600}
+.ticket.vide .legs,.ticket.vide .acts{display:none}
 </style>
 <style>
 details.card summary{font:700 22px "Barlow Condensed",sans-serif;cursor:pointer;min-height:32px}
@@ -187,6 +196,7 @@ details.card h3.sub{margin:14px 0 6px}
 #inst{background:var(--blue);color:#fff;margin:4px 0}
 .hint{font-size:13px;color:var(--mute);margin-top:4px}
 .hint a{color:var(--blue)}
+.dflt{display:block;color:#b45309}.dflt[hidden]{display:none}
 </style>
 <details class="card" id="aide">
   <summary>Aide</summary>
@@ -203,18 +213,28 @@ details.card h3.sub{margin:14px 0 6px}
   <h3 class="sub">Utilisation</h3>
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
-  <p><b>Mode avancé :</b> onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km), calcul au barème kilométrique du club.</p>
+  <p><b>Nouveau trajet</b> (en haut) efface le trajet, les péages et la liste des passagers ; les réglages du véhicule sont gardés.</p>
+  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km), calcul au barème kilométrique du club.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
 
-<section class="ticket" aria-live="polite">
+<section class="ticket" id="ticket" aria-live="polite">
   <div class="top"><div>Total des frais<br><span id="sub" style="font-size:14px"></span></div><b id="total">0,00 €</b></div>
+  <p id="warn" hidden></p>
   <div class="legs"><div>Part aller<strong id="sa">—</strong><span id="ta"></span></div><div>Part retour<strong id="sr">—</strong><span id="tr"></span></div></div>
   <ul class="owe" id="owe"></ul>
-  <div class="acts"><button id="share">Partager</button><button id="copy" class="ghost">Copier</button><button id="reset" class="ghost">Nouveau trajet</button></div>
+  <div class="acts"><button id="share">Partager</button><button id="copy" class="ghost">Copier</button></div>
   <div id="toast"></div>
 </section>
 </main>
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--blue);color:#fff;padding:8px max(14px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0003}
+#bar .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+#barGo{flex:1;background:transparent;color:#fff;text-align:left;padding:0;display:flex;flex-direction:column;line-height:1.2;font-weight:500}
+#barGo b{font:700 24px "Barlow Condensed",sans-serif}#barGo small{font-size:13px;opacity:.92}
+#barShare{background:#fff;color:var(--blue)}
+</style>
+<div id="bar" hidden><div class="in"><button type="button" id="barGo"><b id="barT"></b><small id="barS"></small></button><button type="button" id="barShare">Partager</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -223,9 +243,10 @@ const $ = id => document.getElementById(id);
 const eur = v => v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='covoit-club-v1';
-const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:'',via:[],noMw:false,leg:'a',rLinked:true,R:{a:null,b:null,via:[],an:'',bn:''},driver:'',dp:true,people:[],mode:'a'};
+const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:'',pr:'',touched:{},energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:'',via:[],noMw:false,leg:'a',rLinked:true,R:{a:null,b:null,via:[],an:'',bn:''},driver:'',dp:true,people:[],mode:'a'};
 let S;
 try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S={...def}}
+if(S.pa===0)S.pa='';if(S.pr===0)S.pr='';S.touched=S.touched||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0};
 
@@ -382,11 +403,13 @@ $('rLink').onchange=()=>{
 };
 
 /* ---- Formulaire ---- */
-['dist','distR','ik','conso','prix','consoE','prixE','ra','rak','rr','rrk','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;calc()}});
+['dist','distR','ik','conso','prix','consoE','prixE','ra','rak','rr','rrk','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;S.touched[id]=1;dflt();calc()}});
+function dflt(){document.querySelectorAll('.dflt').forEach(e=>e.hidden=!!S.touched[e.dataset.f])}
+dflt();
 const setE=e=>{if(e==='ik'&&!S.adv)e='th';S.energie=e;document.body.dataset.e=e;
   $('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');$('eIk').setAttribute('aria-pressed',e==='ik');calc()};
 $('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');$('eIk').onclick=()=>setE('ik');
-const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-pressed',v);
+const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-checked',v);$('advS').textContent=v?'activé':'désactivé';
   if(!v&&S.mode==='v')setMode('');if(!v&&S.energie==='ik')setE('th');setLeg(v?S.leg:'a');renderPeople();calc()};
 $('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&(S.via.length||S.noMw))routeLeg('a',false,false)};
 $('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;routeLeg('a',false,!edR());if(sepR())routeLeg('r',false,edR())};
@@ -403,14 +426,15 @@ function ptBtn(p,i,k){
 }
 function renderPeople(){
   $('people').innerHTML=S.people.length?S.people.map((p,i)=>`<li><span class="n">${esc(p.n)}</span>
-    <button class="tg" data-i="${i}" data-k="al" aria-pressed="${p.al}">Aller</button>
-    <button class="tg" data-i="${i}" data-k="re" aria-pressed="${p.re}">Retour</button>
+    <button class="tg" data-i="${i}" data-k="al" aria-pressed="${p.al}">${p.al?'✓ ':''}Aller</button>
+    <button class="tg" data-i="${i}" data-k="re" aria-pressed="${p.re}">${p.re?'✓ ':''}Retour</button>
     <button class="del" data-i="${i}" aria-label="Retirer ${esc(p.n)}">×</button>
-    ${S.adv&&(p.al||p.re)?`<div class="kms">${p.al?ptBtn(p,i,'up'):''}${p.re?ptBtn(p,i,'dn'):''}</div>`:''}</li>`).join('')
+    ${S.adv&&(p.al||p.re)?`<div class="kms">${p.open||p.up||p.dn?(p.al?ptBtn(p,i,'up'):'')+(p.re?ptBtn(p,i,'dn'):''):`<button class="ptog" data-i="${i}">📍 Pris en route ?</button>`}</div>`:''}</li>`).join('')
     :'<li class="empty" style="display:block">Aucun passager. Ajoutez les membres du club ci-dessous ; ils restent enregistrés pour les prochaines sorties.</li>';
 }
 $('people').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,k=b.dataset.k,p=S.people[i];
+  if(b.classList.contains('ptog')){p.open=true;renderPeople();return}
   if(b.classList.contains('pt')){
     if(pick&&pick.i===i&&pick.k===k){pick=null;msg('Placement annulé.')}
     else{pick={i,k};setLeg(k==='up'?'a':'r');setMode('');msg(`Touchez la carte à l'endroit où ${p.n} ${k==='up'?'monte (aller)':'descend (retour)'}.`);
@@ -426,7 +450,11 @@ $('af').onsubmit=e=>{
 };
 
 /* ---- Calcul ---- */
-let summary='';
+let summary='',barInfo={on:false},ticketVu=false;
+function showBar(){$('barT').textContent='Total '+(barInfo.t||'');$('barS').textContent=barInfo.s||'';$('bar').hidden=!barInfo.on||ticketVu}
+try{new IntersectionObserver(es=>{ticketVu=es[0].isIntersecting;showBar()}).observe($('ticket'))}catch(e){}
+$('barGo').onclick=()=>$('ticket').scrollIntoView({behavior:'smooth'});
+$('barShare').onclick=()=>$('share').onclick();
 function calc(){
   const adv=S.adv,E=S.energie,el=E==='el',d=num(S.dist),dR=adv&&num(S.distR)?num(S.distR):d;
   const energy=(D,kw,e)=>el?Math.max(0,D*num(S.consoE)/100-num(kw))*num(S.prixE)*(S.pertes?1.1:1)+num(e)
@@ -467,7 +495,15 @@ function calc(){
   let html=rows.map(r=>`<li><span>${esc(r.n)}<em>${r.t}</em></span><b>${eur(r.v)}</b></li>`).join('');
   const dTot=XA.drv+XR.drv;
   if(rows.length&&dTot>0.005) html+=`<li class="me"><span>${esc(drv)}<em>part du conducteur, déjà payée</em></span><b>${eur(dTot)}</b></li>`;
-  $('owe').innerHTML=html||'<li class="empty">Ajoutez des passagers pour voir la répartition.</li>';
+  const vide=!d&&!rows.length;
+  $('ticket').classList.toggle('vide',vide||!rows.length);
+  if(vide){$('total').textContent='—';$('sub').textContent=''}
+  $('owe').innerHTML=html||`<li class="empty">${vide?'Placez le départ et l\'arrivée sur la carte, puis ajoutez les passagers.':'Ajoutez les passagers dans « Équipage » pour voir la répartition.'}</li>`;
+  $('warn').hidden=!(!d&&rows.length);
+  $('warn').textContent='⚠️ Distance manquante : placez le départ et l\'arrivée, ou saisissez la distance.';
+  const eq=rows.length&&rows.every(r=>Math.abs(r.v-rows[0].v)<0.005);
+  barInfo={on:rows.length>0,t:eur(ca+cr),s:!d?'⚠️ Distance manquante':eq?`${eur(rows[0].v)} par passager`:`${rows.length} passagers · voir le détail`};
+  showBar();
   const trip=S.an&&S.bn?`${S.an} → ${S.bn}`:'Sortie club';
   summary=`🚗 Covoit ${trip} (${dR!==d?`${fr(d)} km aller, ${fr(dR)} km retour`:`${fr(d)} km × 2`})\n`+
     (el?`🔌 ${fr(num(S.consoE))} kWh/100 km à ${eur(num(S.prixE))}/kWh${S.pertes?' (+10 % pertes)':''}\n`
@@ -481,32 +517,36 @@ function calc(){
 }
 
 const toast=t=>{$('toast').textContent=t;setTimeout(()=>$('toast').textContent='',2500)};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary);toast('Récapitulatif copié')}catch(e){toast('Copie impossible')}};
+const used=()=>{try{localStorage.setItem('used','1')}catch(e){}maybeBan()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary);toast('Récapitulatif copié');used()}catch(e){toast('Copie impossible')}};
 $('share').onclick=async()=>{
-  if(navigator.share){try{await navigator.share({text:summary})}catch(e){}}
+  if(navigator.share){try{await navigator.share({text:summary});used()}catch(e){}}
   else $('copy').onclick();
 };
 let armed=false;
 $('reset').onclick=()=>{
-  if(!armed){armed=true;$('reset').textContent='Confirmer ?';setTimeout(()=>{armed=false;$('reset').textContent='Nouveau trajet'},3000);return}
-  armed=false;$('reset').textContent='Nouveau trajet';
+  const rb=$('reset');
+  if(!armed){armed=true;rb.textContent='Tout effacer ?';rb.classList.add('arm');setTimeout(()=>{armed=false;rb.textContent='Nouveau trajet';rb.classList.remove('arm')},3000);return}
+  armed=false;rb.textContent='Nouveau trajet';rb.classList.remove('arm');
   S.a=S.b=null;S.an=S.bn='';S.via=[];S.R={a:null,b:null,via:[],an:'',bn:''};S.rLinked=true;$('rLink').checked=true;geo.a=geo.r=null;
-  S.dist='';S.distR='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';setLeg('a');S.people.forEach(p=>{p.al=true;p.re=true;delete p.up;delete p.dn;delete p.ka;delete p.kr});pick=null;
-  ['dist','distR','pa','pr','ra','rak','rr','rrk'].forEach(id=>$(id).value=S[id]);
-  drawLines();setMode('a');msg('');renderPeople();calc();
+  S.dist='';S.distR='';S.pa='';S.pr='';S.ra=S.rak=S.rr=S.rrk='';S.people=[];S.driver='';pick=null;setLeg('a');
+  ['dist','distR','pa','pr','ra','rak','rr','rrk','driver'].forEach(id=>$(id).value=S[id]);
+  drawLines();setMode('a');renderPeople();calc();scrollTo({top:0,behavior:'smooth'});msg('Nouveau trajet : touchez la carte pour placer le départ.');
 };
 
 let dip=null;
 const ua=navigator.userAgent,standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const howTo=/iPhone|iPad|iPod/.test(ua)?'touchez Partager (carré avec flèche) → « Sur l\'écran d\'accueil ».'
-  :/Firefox/.test(ua)?'dans Firefox : menu ⋮ → « Ajouter à l\'écran d\'accueil ».'
-  :/SamsungBrowser/.test(ua)?'menu ≡ → « Ajouter la page à » → « Écran d\'accueil ».'
-  :/Android/.test(ua)?'menu ⋮ → « Installer l\'application ».'
-  :'menu du navigateur → « Ajouter à l\'écran d\'accueil ».';
+const howTo=/iPhone|iPad|iPod/.test(ua)?'Partager → « Sur l\'écran d\'accueil »'
+  :/SamsungBrowser/.test(ua)?'menu ≡ → « Ajouter la page à »'
+  :/Android/.test(ua)&&!/Firefox/.test(ua)?'menu ⋮ → « Installer l\'application »'
+  :'menu ⋮ → « Ajouter à l\'écran d\'accueil »';
 let banOff=false;try{banOff=localStorage.getItem('ban-off')==='1'}catch(e){}
-if(!standalone&&!banOff&&/Android|iPhone|iPad|iPod/.test(ua)){$('banT').textContent='Installez Covoit Club sur votre téléphone : '+howTo;$('ban').hidden=false}
+// Proposé seulement après un premier partage réussi, pour ne pas encombrer la première visite
+function maybeBan(){let u=false;try{u=localStorage.getItem('used')==='1'}catch(e){}
+  if(!standalone&&!banOff&&u&&/Android|iPhone|iPad|iPod/.test(ua)){$('banT').textContent='📲 Installer l\'appli : '+howTo;$('ban').hidden=false}}
+maybeBan();
 $('banX').onclick=()=>{$('ban').hidden=true;try{localStorage.setItem('ban-off','1')}catch(e){}};
-$('banH').onclick=()=>{$('aide').open=true;$('aide').scrollIntoView({behavior:'smooth'})};
+$('banT').onclick=()=>{$('aide').open=true;$('aide').scrollIntoView({behavior:'smooth'})};
 $('banI').onclick=()=>$('inst').onclick();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').hidden=false;$('banI').hidden=false});
 $('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice.catch(()=>{});dip=null;$('inst').hidden=true;$('banI').hidden=true};
@@ -514,7 +554,7 @@ addEventListener('appinstalled',()=>{$('inst').hidden=true;$('ban').hidden=true}
 
 /* ---- Restauration ---- */
 setMode(!S.a?'a':!S.b?'b':'');
-S.adv=!!S.adv;document.body.classList.toggle('adv',S.adv);$('advB').setAttribute('aria-pressed',S.adv);
+S.adv=!!S.adv;document.body.classList.toggle('adv',S.adv);$('advB').setAttribute('aria-checked',S.adv);$('advS').textContent=S.adv?'activé':'désactivé';
 setLeg(S.adv?S.leg:'a');
 if(S.a&&S.b) routeLeg('a',true,!edR()); else if(S.a) map.setView(S.a,10);
 if(sepR()&&S.R.a&&S.R.b) routeLeg('r',true,edR());
