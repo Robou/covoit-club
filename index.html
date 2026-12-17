@@ -51,6 +51,8 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 .modes button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px #0006;display:grid;place-items:center}
 .pin b{transform:rotate(45deg);color:#fff;font-size:14px}
+.pin .dot{display:block;width:10px;height:10px;border-radius:50%;background:#fff}
+.flag{filter:drop-shadow(0 2px 3px #0007)}
 .search{display:flex;gap:8px;margin-top:10px}
 .search button{background:var(--blue);color:#fff}
 #hits{list-style:none;margin:6px 0 0;padding:0}
@@ -91,7 +93,7 @@ body.ret .mapbox{outline:3px solid var(--red);outline-offset:-3px}
 <label class="chk rOnly"><input type="checkbox" id="rLink"> ⚙ Retour par le même trajet que l'aller</label>
 <div class="modes" role="group" aria-label="Que placer sur la carte">
   <button type="button" id="mA" aria-pressed="true">● Départ</button>
-  <button type="button" id="mB" aria-pressed="false">● Arrivée</button>
+  <button type="button" id="mB" aria-pressed="false">🏁 Arrivée</button>
   <button type="button" id="mV" class="adv" aria-pressed="false">⚙ ＋ Étape</button>
   <button type="button" id="geo" aria-label="Ma position comme départ">◎ Ma position</button>
 </div>
@@ -267,6 +269,9 @@ L.control.layers(bases,null,{position:'bottomleft'}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('fond',e.name)}catch(x){}});
 const pin=(c,t)=>L.divIcon({className:'',html:`<div class="pin" style="background:${c}"><b>${t}</b></div>`,iconSize:[30,30],iconAnchor:[15,30]});
 const msg=t=>$('msg').textContent=t;
+const FLAG=L.divIcon({className:'flag',iconSize:[34,42],iconAnchor:[5,40],html:(()=>{let q='';
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++)if((r+c)%2===0)q+=`<rect x="${7+c*4}" y="${3+r*4}" width="4" height="4" fill="#111"/>`;
+  return `<svg width="34" height="42" viewBox="0 0 34 42"><line x1="5" y1="2" x2="5" y2="40" stroke="#111" stroke-width="3" stroke-linecap="round"/><rect x="7" y="3" width="24" height="16" fill="#fff" stroke="#111" stroke-width="1.5"/>${q}</svg>`})()});
 /* Deux trajets : l'aller (S.a, S.b, S.via) et le retour (S.R), qui par défaut est l'aller inversé */
 const edR=()=>S.adv&&S.leg==='r';          // on affiche/édite le retour
 const sepR=()=>S.adv&&!S.rLinked;           // retour tracé séparément
@@ -277,11 +282,11 @@ const geo={a:null,r:null};let markers=[],lines=[];
 function drawMarkers(){
   markers.forEach(m=>map.removeLayer(m));markers=[];
   const g=cur(),lk=lockR();
-  const add=(p,c,t,drag,click)=>{const m=L.marker(p,{icon:pin(c,t),draggable:!lk,opacity:lk?.55:1}).addTo(map);
+  const add=(p,ic,drag,click)=>{const m=L.marker(p,{icon:ic,draggable:!lk,opacity:lk?.55:1}).addTo(map);
     if(!lk){m.on('dragend',e=>drag(e.target.getLatLng()));if(click)m.on('click',click)}markers.push(m)};
-  if(g.a) add(g.a,'#1d4fa3','D',ll=>setPt('a',ll));
-  if(g.b) add(g.b,'#d23b2f','A',ll=>setPt('b',ll));
-  if(S.adv)(g.via||[]).forEach((p,i)=>add(p,'#5b6576',i+1,ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
+  if(g.a) add(g.a,pin('#1d4fa3','<span class="dot"></span>'),ll=>setPt('a',ll));
+  if(g.b) add(g.b,FLAG,ll=>setPt('b',ll));
+  if(S.adv)(g.via||[]).forEach((p,i)=>add(p,pin('#5b6576',i+1),ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
   if(S.adv) S.people.forEach(p=>{
     const k=edR()?'dn':'up';if(!p[k]||!(edR()?p.re:p.al))return;
     const m=L.marker(p[k],{icon:pin('#b45309',esc((p.n[0]||'?').toUpperCase())),draggable:true,title:p.n}).addTo(map)
