@@ -293,7 +293,11 @@ function drawLines(fit){
 }
 function setPt(k,ll){const g=cur();g[k]=[ll.lat??ll[0],ll.lng??ll[1]];drawMarkers();named(k,g);route()}
 function setMode(m){S.mode=m;$('mA').setAttribute('aria-pressed',m==='a');$('mB').setAttribute('aria-pressed',m==='b');$('mV').setAttribute('aria-pressed',m==='v')}
-$('mA').onclick=()=>setMode('a');$('mB').onclick=()=>setMode('b');$('mV').onclick=()=>setMode('v');
+// Mode suivant après un placement : le point encore vide, sinon aucun (un tap ne modifie plus rien)
+const nextMode=()=>{const g=cur();return !g.a?'a':!g.b?'b':''};
+const tog=m=>()=>{if(lockR()&&m){locked();return}pick=null;renderPeople();setMode(S.mode===m?'':m);
+  msg(S.mode==='a'?'Touchez la carte pour placer le départ.':S.mode==='b'?'Touchez la carte pour placer l\'arrivée.':S.mode==='v'?'Touchez la carte pour ajouter une étape.':'')};
+$('mA').onclick=tog('a');$('mB').onclick=tog('b');$('mV').onclick=tog('v');
 const locked=()=>{if(lockR()){msg('Le retour suit l\'aller : décochez « Retour par le même trajet » pour le tracer.');return true}return false};
 map.on('click',e=>{
   if(pick){const p=S.people[pick.i],ll=[e.latlng.lat,e.latlng.lng];p[pick.k]=ll;
@@ -302,14 +306,15 @@ map.on('click',e=>{
     pick=null;drawMarkers();renderPeople();calc();msg(t);return}
   if(locked())return;
   const g=cur(),ll=[e.latlng.lat,e.latlng.lng];
-  if(S.mode==='v'){(g.via=g.via||[]).push(ll);drawMarkers();route();return}
-  const k=S.mode;setPt(k,ll);if(k==='a')setMode('b');
+  if(!S.mode){msg('Pour modifier le trajet, touchez d\'abord Départ, Arrivée ou Étape, ou faites glisser un marqueur.');return}
+  if(S.mode==='v'){(g.via=g.via||[]).push(ll);setMode('');drawMarkers();route();return}
+  setPt(S.mode,ll);setMode(nextMode());
 });
 $('geo').onclick=()=>{
   if(locked())return;
   if(!navigator.geolocation){msg('Géolocalisation indisponible');return}
   msg('Localisation…');
-  navigator.geolocation.getCurrentPosition(p=>{setPt('a',[p.coords.latitude,p.coords.longitude]);setMode('b');map.setView(cur().a,11)},
+  navigator.geolocation.getCurrentPosition(p=>{setPt('a',[p.coords.latitude,p.coords.longitude]);setMode(nextMode());map.setView(cur().a,11)},
     ()=>msg('Position refusée ou introuvable'),{enableHighAccuracy:true,timeout:10000});
 };
 async function named(k,g){
@@ -351,9 +356,11 @@ $('sf').onsubmit=async e=>{
     const j=await r.json();
     $('hits').innerHTML=j.length?j.map((h,i)=>`<li><button type="button" data-i="${i}">${esc(h.display_name)}</button></li>`).join(''):'<li class="empty">Aucun résultat</li>';
     $('hits').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-      const h=j[b.dataset.i],k=S.mode==='b'?'b':'a',g=cur();
+      const g=cur(),k=S.mode==='a'||S.mode==='b'?S.mode:!g.a?'a':!g.b?'b':null;
+      if(!k){msg('Touchez Départ ou Arrivée pour indiquer quel point remplacer, puis choisissez le lieu.');return}
+      const h=j[b.dataset.i];
       g[k]=[+h.lat,+h.lon];g[k+'n']=h.name||h.display_name.split(',')[0];drawMarkers();
-      $('hits').innerHTML='';$('q').value='';map.setView(g[k],12);if(k==='a')setMode('b');route();
+      $('hits').innerHTML='';$('q').value='';map.setView(g[k],12);setMode(nextMode());route();
     });
   }catch(err){$('hits').innerHTML='<li class="empty">Recherche indisponible</li>'}
 };
@@ -362,7 +369,7 @@ $('sf').onsubmit=async e=>{
 function setLeg(l){
   S.leg=l;document.body.classList.toggle('ret',edR());
   $('lA').setAttribute('aria-pressed',l==='a');$('lR').setAttribute('aria-pressed',l==='r');
-  if(S.mode==='v'&&lockR())setMode('a');
+  setMode(lockR()?'':nextMode());
   drawMarkers();drawLines(true);msg(lockR()?'Retour = aller inversé. Décochez la case pour tracer un autre retour.':'');save();
 }
 $('lA').onclick=()=>setLeg('a');$('lR').onclick=()=>setLeg('r');
@@ -380,7 +387,7 @@ const setE=e=>{if(e==='ik'&&!S.adv)e='th';S.energie=e;document.body.dataset.e=e;
   $('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');$('eIk').setAttribute('aria-pressed',e==='ik');calc()};
 $('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');$('eIk').onclick=()=>setE('ik');
 const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-pressed',v);
-  if(!v&&S.mode==='v')setMode('b');if(!v&&S.energie==='ik')setE('th');setLeg(v?S.leg:'a');renderPeople();calc()};
+  if(!v&&S.mode==='v')setMode('');if(!v&&S.energie==='ik')setE('th');setLeg(v?S.leg:'a');renderPeople();calc()};
 $('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&(S.via.length||S.noMw))routeLeg('a',false,false)};
 $('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;routeLeg('a',false,!edR());if(sepR())routeLeg('r',false,edR())};
 $('pertes').checked=S.pertes;$('pertes').onchange=()=>{S.pertes=$('pertes').checked;calc()};
@@ -405,8 +412,8 @@ function renderPeople(){
 $('people').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,k=b.dataset.k,p=S.people[i];
   if(b.classList.contains('pt')){
-    if(pick&&pick.i===i&&pick.k===k){pick=null;msg('')}
-    else{pick={i,k};setLeg(k==='up'?'a':'r');msg(`Touchez la carte à l'endroit où ${p.n} ${k==='up'?'monte (aller)':'descend (retour)'}.`);
+    if(pick&&pick.i===i&&pick.k===k){pick=null;msg('Placement annulé.')}
+    else{pick={i,k};setLeg(k==='up'?'a':'r');setMode('');msg(`Touchez la carte à l'endroit où ${p.n} ${k==='up'?'monte (aller)':'descend (retour)'}.`);
       document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'center'})}
     renderPeople();return}
   if(b.classList.contains('ptx')){delete p[k];drawMarkers();renderPeople();calc();return}
@@ -506,7 +513,7 @@ $('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice.cat
 addEventListener('appinstalled',()=>{$('inst').hidden=true;$('ban').hidden=true});
 
 /* ---- Restauration ---- */
-setMode(S.a&&!S.b?'b':'a');
+setMode(!S.a?'a':!S.b?'b':'');
 S.adv=!!S.adv;document.body.classList.toggle('adv',S.adv);$('advB').setAttribute('aria-pressed',S.adv);
 setLeg(S.adv?S.leg:'a');
 if(S.a&&S.b) routeLeg('a',true,!edR()); else if(S.a) map.setView(S.a,10);
