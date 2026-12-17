@@ -64,11 +64,20 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 </style>
 <div id="ban" hidden><div class="in"><p id="banT"></p><button id="banI" hidden>Installer</button><button id="banH">Comment ?</button><button class="x" id="banX" aria-label="Masquer">×</button></div></div>
 <main class="wrap">
-<div class="mapbox">
+<style>
+.advrow{display:flex;justify-content:flex-end;margin-top:12px}
+#advB{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+#advB[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.advbox{margin-top:8px;font-size:14px;color:var(--mute)}
+.advbox .chk{margin-top:6px}
+</style>
+<div class="advrow"><button type="button" id="advB" aria-pressed="false">⚙ Mode avancé</button></div>
+<div class="mapbox" style="margin-top:8px">
   <div id="map" role="application" aria-label="Carte : touchez pour placer le départ puis l'arrivée"></div>
   <div class="modes">
     <button id="mA" aria-pressed="true">● Départ</button>
     <button id="mB" aria-pressed="false">● Arrivée</button>
+    <button id="mV" class="adv" aria-pressed="false">＋ Étape</button>
     <button id="geo" aria-label="Ma position comme départ">◎ Ma position</button>
   </div>
 </div>
@@ -76,6 +85,10 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 <ul id="hits"></ul>
 <div class="trip"><div><small>Départ</small><span id="an">Touchez la carte</span></div><div><small>Arrivée</small><span id="bn">—</span></div></div>
 <div id="msg"></div>
+<div class="advbox adv">
+  Pour imposer un passage, touchez <b>＋ Étape</b> puis la carte, dans l'ordre du trajet. Touchez une étape pour la retirer.
+  <label class="chk"><input type="checkbox" id="noMw"> Éviter les autoroutes</label>
+</div>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -87,14 +100,16 @@ label input{margin-top:4px;color:var(--ink)}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{flex:1;background:transparent;border-radius:0;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
-body:not(.el) .el,body.el .th{display:none}
+body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,body:not(.adv) .adv,body.adv .nadv{display:none}
 .sub{font-weight:600;font-size:15px;margin:4px 0 -4px}
 </style>
 <section class="card">
   <h2>Trajet &amp; véhicule</h2>
   <div class="grid">
-    <label class="full unit">Distance aller (km, identique au retour)<input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
-    <div class="full seg" role="group" aria-label="Motorisation"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button></div>
+    <label class="full unit">Distance aller<span class="nadv"> (km, identique au retour)</span><input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
+    <label class="full unit adv">Distance retour<input id="distR" type="number" inputmode="decimal" min="0" step="0.1" placeholder="comme l'aller"><i>km</i><span class="hint">Vide = même distance qu'à l'aller</span></label>
+    <div class="full seg" role="group" aria-label="Mode de calcul"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button><button type="button" id="eIk" class="adv">Barème</button></div>
+    <label class="full unit ik">Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex. 0,30"><i>€/km</i><span class="hint">Montant au km du barème du club ; les péages s'ajoutent (mettez 0 s'ils sont inclus).</span></label>
     <label class="unit th">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i></label>
     <label class="unit th">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i><span class="hint"><a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">Voir les prix</a></span></label>
     <label class="unit el">Consommation<input id="consoE" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh/100</i></label>
@@ -118,15 +133,17 @@ body:not(.el) .el,body.el .th{display:none}
 .tg{background:transparent;border:1.5px solid var(--line);color:var(--mute);padding:0 10px}
 .tg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .del{background:transparent;color:var(--mute);font-size:22px;padding:0}
-.add{display:flex;gap:8px;margin-top:12px}.add button{background:var(--blue);color:#fff}
+.search button,.add button{flex:none}.add{display:flex;gap:8px;margin-top:12px}.add button{background:var(--blue);color:#fff}
 .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px;color:var(--ink)}
 .chk input{width:22px;height:22px;min-height:0}
 .empty{color:var(--mute);font-size:15px;padding:8px 0}
+.kms{grid-column:1/-1;display:flex;gap:8px}.kms label{flex:1;font-size:13px}.kms input{min-height:40px;padding:6px 10px}
 </style>
 <section class="card">
   <h2>Équipage</h2>
   <label>Conducteur (a avancé les frais)<input id="driver" placeholder="Prénom du conducteur"></label>
   <label class="chk"><input type="checkbox" id="dp"> Le conducteur paie sa part</label>
+  <p class="hint adv">Passager pris ou déposé en route : indiquez ses km sur chaque trajet (vide = trajet complet). Le coût est réparti au prorata des km parcourus.</p>
   <ul class="people" id="people"></ul>
   <form class="add" id="af"><input id="pn" placeholder="Ajouter un passager" autocomplete="off"><button>Ajouter</button></form>
 </section>
@@ -174,6 +191,7 @@ details.card h3.sub{margin:14px 0 6px}
   <h3 class="sub">Utilisation</h3>
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
+  <p><b>Mode avancé :</b> distance retour différente, étapes et évitement des autoroutes pour l'itinéraire, km par passager (pris en route, payé au prorata), calcul au barème kilométrique du club.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
 
@@ -193,7 +211,7 @@ const $ = id => document.getElementById(id);
 const eur = v => v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='covoit-club-v1';
-const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',driver:'',dp:true,people:[],mode:'a'};
+const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:'',via:[],noMw:false,driver:'',dp:true,people:[],mode:'a'};
 let S;
 try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S={...def}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -222,9 +240,17 @@ function place(k,ll){
   else mk[k]=L.marker(S[k],{icon:pin(k==='a'?'#1d4fa3':'#d23b2f',k==='a'?'D':'A'),draggable:true}).addTo(map)
     .on('dragend',e=>{place(k,e.target.getLatLng());named(k);route()});
 }
-function setMode(m){S.mode=m;$('mA').setAttribute('aria-pressed',m==='a');$('mB').setAttribute('aria-pressed',m==='b')}
-$('mA').onclick=()=>setMode('a');$('mB').onclick=()=>setMode('b');
-map.on('click',e=>{const k=S.mode;place(k,e.latlng);named(k);if(k==='a')setMode('b');route()});
+function setMode(m){S.mode=m;$('mA').setAttribute('aria-pressed',m==='a');$('mB').setAttribute('aria-pressed',m==='b');$('mV').setAttribute('aria-pressed',m==='v')}
+$('mA').onclick=()=>setMode('a');$('mB').onclick=()=>setMode('b');$('mV').onclick=()=>setMode('v');
+let mkv=[];
+function drawVia(){
+  mkv.forEach(m=>map.removeLayer(m));
+  mkv=S.adv?S.via.map((p,i)=>L.marker(p,{icon:pin('#5b6576',i+1),draggable:true}).addTo(map)
+    .on('dragend',e=>{const ll=e.target.getLatLng();S.via[i]=[ll.lat,ll.lng];route()})
+    .on('click',()=>{S.via.splice(i,1);drawVia();route()})):[];
+}
+map.on('click',e=>{if(S.mode==='v'){S.via.push([e.latlng.lat,e.latlng.lng]);drawVia();route();return}
+  const k=S.mode;place(k,e.latlng);named(k);if(k==='a')setMode('b');route()});
 $('geo').onclick=()=>{
   if(!navigator.geolocation){msg('Géolocalisation indisponible');return}
   msg('Localisation…');
@@ -246,8 +272,12 @@ async function route(keep){
   if(!S.a||!S.b){save();return}
   msg('Calcul de l\'itinéraire…');
   try{
-    const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${S.a[1]},${S.a[0]};${S.b[1]},${S.b[0]}?overview=full&geometries=geojson`);
-    const j=await r.json();
+    const pts=[S.a,...(S.adv?S.via:[]),S.b].map(p=>`${p[1]},${p[0]}`).join(';');
+    const url=`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`;
+    let j,note='';
+    if(S.adv&&S.noMw){try{j=await (await fetch(url+'&exclude=motorway')).json()}catch(x){}
+      if(!j||j.code!=='Ok'){j=null;note=' (évitement des autoroutes indisponible : ajoutez une étape)'}}
+    if(!j) j=await (await fetch(url)).json();
     if(j.code!=='Ok'||!j.routes.length) throw 0;
     const rt=j.routes[0];
     if(!(keep&&num(S.dist))){S.dist=Math.round(rt.distance/100)/10;$('dist').value=S.dist}
@@ -255,7 +285,7 @@ async function route(keep){
     line=L.geoJSON(rt.geometry,{style:{color:'#1d4fa3',weight:5,opacity:.85}}).addTo(map);
     map.fitBounds(line.getBounds(),{padding:[40,40]});
     const h=Math.floor(rt.duration/3600),m=Math.round(rt.duration%3600/60);
-    msg(`Itinéraire : ${String(S.dist).replace('.',',')} km, environ ${h?h+' h ':''}${m} min. Distance modifiable ci-dessous.`);
+    msg(`Itinéraire : ${String(S.dist).replace('.',',')} km, environ ${h?h+' h ':''}${m} min${note}. Distance modifiable ci-dessous.`);
   }catch(e){msg('Itinéraire indisponible (hors ligne ?) : saisissez la distance à la main.')}
   calc();
 }
@@ -275,9 +305,14 @@ $('sf').onsubmit=async e=>{
 };
 
 /* ---- Formulaire ---- */
-['dist','conso','prix','consoE','prixE','ra','rak','rr','rrk','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;calc()}});
-const setE=e=>{S.energie=e;document.body.classList.toggle('el',e==='el');$('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');calc()};
-$('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');
+['dist','distR','ik','conso','prix','consoE','prixE','ra','rak','rr','rrk','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;calc()}});
+const setE=e=>{if(e==='ik'&&!S.adv)e='th';S.energie=e;document.body.dataset.e=e;
+  $('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');$('eIk').setAttribute('aria-pressed',e==='ik');calc()};
+$('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');$('eIk').onclick=()=>setE('ik');
+const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-pressed',v);
+  if(!v&&S.mode==='v')setMode('b');if(!v&&S.energie==='ik')setE('th');drawVia();renderPeople();calc()};
+$('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&(S.via.length||S.noMw))route()};
+$('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;route()};
 $('pertes').checked=S.pertes;$('pertes').onchange=()=>{S.pertes=$('pertes').checked;calc()};
 $('dp').checked=S.dp;$('dp').onchange=()=>{S.dp=$('dp').checked;calc()};
 
@@ -285,7 +320,8 @@ function renderPeople(){
   $('people').innerHTML=S.people.length?S.people.map((p,i)=>`<li><span class="n">${esc(p.n)}</span>
     <button class="tg" data-i="${i}" data-k="al" aria-pressed="${p.al}">Aller</button>
     <button class="tg" data-i="${i}" data-k="re" aria-pressed="${p.re}">Retour</button>
-    <button class="del" data-i="${i}" aria-label="Retirer ${esc(p.n)}">×</button></li>`).join('')
+    <button class="del" data-i="${i}" aria-label="Retirer ${esc(p.n)}">×</button>
+    ${S.adv&&(p.al||p.re)?`<div class="kms">${p.al?`<label>km aller<input type="number" inputmode="decimal" min="0" data-i="${i}" data-k="ka" value="${esc(p.ka||'')}" placeholder="tout"></label>`:''}${p.re?`<label>km retour<input type="number" inputmode="decimal" min="0" data-i="${i}" data-k="kr" value="${esc(p.kr||'')}" placeholder="tout"></label>`:''}</div>`:''}</li>`).join('')
     :'<li class="empty" style="display:block">Aucun passager. Ajoutez les membres du club ci-dessous ; ils restent enregistrés pour les prochaines sorties.</li>';
 }
 $('people').onclick=e=>{
@@ -293,6 +329,7 @@ $('people').onclick=e=>{
   if(b.classList.contains('del')) S.people.splice(i,1); else S.people[i][b.dataset.k]=!S.people[i][b.dataset.k];
   renderPeople();calc();
 };
+$('people').oninput=e=>{const t=e.target;if(t.dataset.k){S.people[+t.dataset.i][t.dataset.k]=t.value;calc()}};
 $('af').onsubmit=e=>{
   e.preventDefault();const n=$('pn').value.trim();if(!n)return;
   S.people.push({n,al:true,re:true});$('pn').value='';renderPeople();calc();
@@ -301,34 +338,41 @@ $('af').onsubmit=e=>{
 /* ---- Calcul ---- */
 let summary='';
 function calc(){
-  const d=num(S.dist),el=S.energie==='el';
-  let fA,fR;
-  if(el){const E=d*num(S.consoE)/100,k=num(S.prixE)*(S.pertes?1.1:1),leg=(kw,e)=>Math.max(0,E-num(kw))*k+num(e);fA=leg(S.rak,S.ra);fR=leg(S.rrk,S.rr)}
-  else fA=fR=d*num(S.conso)/100*num(S.prix);
-  const ca=fA+num(S.pa),cr=fR+num(S.pr),lbl=el?'électricité':'carburant';
+  const adv=S.adv,E=S.energie,el=E==='el',d=num(S.dist),dR=adv&&num(S.distR)?num(S.distR):d;
+  const energy=(D,kw,e)=>el?Math.max(0,D*num(S.consoE)/100-num(kw))*num(S.prixE)*(S.pertes?1.1:1)+num(e)
+    :E==='ik'?D*num(S.ik):D*num(S.conso)/100*num(S.prix);
+  const fA=energy(d,S.rak,S.ra),fR=energy(dR,S.rrk,S.rr);
+  const ca=fA+num(S.pa),cr=fR+num(S.pr),lbl={th:'carburant',el:'électricité',ik:'indemnité km'}[E];
   const pa=S.people.filter(p=>p.al),pr=S.people.filter(p=>p.re);
   const na=pa.length+(S.dp?1:0),nr=pr.length+(S.dp?1:0);
-  const sa=na?ca/na:0,sr=nr?cr/nr:0;
+  // part d'un trajet complet ; un passager partiel paie au prorata de ses km
+  const w=(p,k,D)=>{if(!adv)return 1;const v=num(p[k]);return v&&D&&v<D?v/D:1};
+  const WA=pa.reduce((t,p)=>t+w(p,'ka',d),0)+(S.dp?1:0),WR=pr.reduce((t,p)=>t+w(p,'kr',dR),0)+(S.dp?1:0);
+  const partA=pa.some(p=>w(p,'ka',d)<1),partR=pr.some(p=>w(p,'kr',dR)<1);
+  const sa=WA?ca/WA:0,sr=WR?cr/WR:0;
+  const fr=v=>v.toLocaleString('fr-FR');
+  const shareTxt=(s,n,part)=>part?`${eur(s)} par place complète`:`${eur(s)} × ${n}`;
   const drv=S.driver.trim()||'Conducteur';
   $('total').textContent=eur(ca+cr);
-  $('sub').textContent=`${el?'Électricité':'Carburant'} ${eur(fA+fR)} · péages ${eur(num(S.pa)+num(S.pr))}`;
-  $('sa').textContent=na?`${eur(sa)} × ${na}`:'—';
-  $('sr').textContent=nr?`${eur(sr)} × ${nr}`:'—';
+  $('sub').textContent=`${lbl[0].toUpperCase()+lbl.slice(1)} ${eur(fA+fR)} · péages ${eur(num(S.pa)+num(S.pr))}`;
+  $('sa').textContent=na?shareTxt(sa,na,partA):'—';
+  $('sr').textContent=nr?shareTxt(sr,nr,partR):'—';
   $('ta').textContent=`Total aller : ${eur(ca)}`;$('tr').textContent=`Total retour : ${eur(cr)}`;
   const rows=S.people.filter(p=>p.al||p.re).map(p=>{
-    const v=(p.al?sa:0)+(p.re?sr:0);
-    return {n:p.n,v,t:p.al&&p.re?'aller + retour':p.al?'aller seul':'retour seul'};
+    const wa=p.al?w(p,'ka',d):0,wr=p.re?w(p,'kr',dR):0,v=sa*wa+sr*wr;
+    const parts=[p.al&&(wa<1?`aller ${fr(num(p.ka))} km`:'aller'),p.re&&(wr<1?`retour ${fr(num(p.kr))} km`:'retour')].filter(Boolean);
+    return {n:p.n,v,t:parts.length===2?parts.join(' + '):parts[0]+(wa+wr<1?'':' seul')};
   });
   let html=rows.map(r=>`<li><span>${esc(r.n)}<em>${r.t}</em></span><b>${eur(r.v)}</b></li>`).join('');
   if(S.dp&&rows.length) html+=`<li class="me"><span>${esc(drv)}<em>part du conducteur, déjà payée</em></span><b>${eur(sa+sr)}</b></li>`;
   $('owe').innerHTML=html||'<li class="empty">Ajoutez des passagers pour voir la répartition.</li>';
   const trip=S.an&&S.bn?`${S.an} → ${S.bn}`:'Sortie club';
-  const fr=v=>v.toLocaleString('fr-FR');
-  summary=`🚗 Covoit ${trip} (${fr(d)} km × 2)\n`+
+  summary=`🚗 Covoit ${trip} (${dR!==d?`${fr(d)} km aller, ${fr(dR)} km retour`:`${fr(d)} km × 2`})\n`+
     (el?`🔌 ${fr(num(S.consoE))} kWh/100 km à ${eur(num(S.prixE))}/kWh${S.pertes?' (+10 % pertes)':''}\n`
+       :E==='ik'?`📏 Barème kilométrique : ${eur(num(S.ik))}/km\n`
        :`⛽ ${fr(num(S.conso))} L/100 km à ${eur(num(S.prix))}/L\n`)+
-    `➡️ Aller : ${eur(ca)} (${lbl} ${eur(fA)}${el&&num(S.ra)?` dont borne ${eur(num(S.ra))}`:''} + péage ${eur(num(S.pa))})${na?`, soit ${eur(sa)} × ${na}`:''}\n`+
-    `⬅️ Retour : ${eur(cr)} (${lbl} ${eur(fR)}${el&&num(S.rr)?` dont borne ${eur(num(S.rr))}`:''} + péage ${eur(num(S.pr))})${nr?`, soit ${eur(sr)} × ${nr}`:''}\n`+
+    `➡️ Aller : ${eur(ca)} (${lbl} ${eur(fA)}${el&&num(S.ra)?` dont borne ${eur(num(S.ra))}`:''} + péage ${eur(num(S.pa))})${na?`, soit ${shareTxt(sa,na,partA)}`:''}\n`+
+    `⬅️ Retour : ${eur(cr)} (${lbl} ${eur(fR)}${el&&num(S.rr)?` dont borne ${eur(num(S.rr))}`:''} + péage ${eur(num(S.pr))})${nr?`, soit ${shareTxt(sr,nr,partR)}`:''}\n`+
     `Total : ${eur(ca+cr)}\n\nÀ rembourser à ${drv} :\n`+
     rows.map(r=>`• ${r.n} : ${eur(r.v)}${r.t==='aller + retour'?'':' ('+r.t+')'}`).join('\n');
   save();
@@ -346,8 +390,8 @@ $('reset').onclick=()=>{
   armed=false;$('reset').textContent='Nouveau trajet';
   ['a','b'].forEach(k=>{if(mk[k]){map.removeLayer(mk[k]);mk[k]=null}S[k]=null;S[k+'n']='';});
   if(line){map.removeLayer(line);line=null}
-  S.dist='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';S.people.forEach(p=>{p.al=true;p.re=true});
-  ['dist','pa','pr','ra','rak','rr','rrk'].forEach(id=>$(id).value=S[id]);
+  S.dist='';S.distR='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';S.via=[];drawVia();S.people.forEach(p=>{p.al=true;p.re=true;p.ka=p.kr=''});
+  ['dist','distR','pa','pr','ra','rak','rr','rrk'].forEach(id=>$(id).value=S[id]);
   $('an').textContent='Touchez la carte';$('bn').textContent='—';setMode('a');msg('');renderPeople();calc();
 };
 
@@ -370,6 +414,7 @@ addEventListener('appinstalled',()=>{$('inst').hidden=true;$('ban').hidden=true}
 /* ---- Restauration ---- */
 ['a','b'].forEach(k=>{if(S[k]){place(k,S[k]);$(k+'n').textContent=S[k+'n']||'Point choisi'}});
 setMode(S.a&&!S.b?'b':'a');
+S.adv=!!S.adv;document.body.classList.toggle('adv',S.adv);$('advB').setAttribute('aria-pressed',S.adv);drawVia();
 if(S.a&&S.b) route(true); else if(S.a) map.setView(S.a,10);
 setE(S.energie);renderPeople();calc();
 
