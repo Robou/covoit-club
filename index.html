@@ -72,6 +72,14 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 .advbox .chk{margin-top:6px}
 </style>
 <div class="advrow"><button type="button" id="advB" aria-pressed="false">⚙ Mode avancé</button></div>
+<style>
+.legtab{margin-top:8px}
+.rOnly{margin-top:8px}
+body:not(.ret) .rOnly{display:none}
+body.ret .mapbox{outline:3px solid var(--red);outline-offset:-3px}
+</style>
+<div class="seg adv legtab" role="group" aria-label="Trajet affiché sur la carte"><button type="button" id="lA" aria-pressed="true">➡️ Aller</button><button type="button" id="lR" aria-pressed="false">⬅️ Retour</button></div>
+<label class="chk rOnly"><input type="checkbox" id="rLink"> Retour par le même trajet que l'aller</label>
 <div class="mapbox" style="margin-top:8px">
   <div id="map" role="application" aria-label="Carte : touchez pour placer le départ puis l'arrivée"></div>
   <div class="modes">
@@ -86,7 +94,7 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 <div class="trip"><div><small>Départ</small><span id="an">Touchez la carte</span></div><div><small>Arrivée</small><span id="bn">—</span></div></div>
 <div id="msg"></div>
 <div class="advbox adv">
-  Pour imposer un passage, touchez <b>＋ Étape</b> puis la carte, dans l'ordre du trajet. Touchez une étape pour la retirer.
+  Choisissez <b>Aller</b> ou <b>Retour</b> pour tracer chaque trajet ; seule la distance du trajet affiché est mise à jour. Pour imposer un passage, touchez <b>＋ Étape</b> puis la carte, dans l'ordre du trajet. Touchez une étape pour la retirer.
   <label class="chk"><input type="checkbox" id="noMw"> Éviter les autoroutes</label>
 </div>
 
@@ -191,7 +199,7 @@ details.card h3.sub{margin:14px 0 6px}
   <h3 class="sub">Utilisation</h3>
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
-  <p><b>Mode avancé :</b> distance retour différente, étapes et évitement des autoroutes pour l'itinéraire, km par passager (pris en route, payé au prorata), calcul au barème kilométrique du club.</p>
+  <p><b>Mode avancé :</b> onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, km par passager (pris en route, payé au prorata), calcul au barème kilométrique du club.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
 
@@ -211,7 +219,7 @@ const $ = id => document.getElementById(id);
 const eur = v => v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='covoit-club-v1';
-const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:'',via:[],noMw:false,driver:'',dp:true,people:[],mode:'a'};
+const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:0,pr:0,energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:'',via:[],noMw:false,leg:'a',rLinked:true,R:{a:null,b:null,via:[],an:'',bn:''},driver:'',dp:true,people:[],mode:'a'};
 let S;
 try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S={...def}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -233,75 +241,107 @@ bases[bn].addTo(map);
 L.control.layers(bases,null,{position:'bottomleft'}).addTo(map);
 map.on('baselayerchange',e=>{try{localStorage.setItem('fond',e.name)}catch(x){}});
 const pin=(c,t)=>L.divIcon({className:'',html:`<div class="pin" style="background:${c}"><b>${t}</b></div>`,iconSize:[30,30],iconAnchor:[15,30]});
-const mk={a:null,b:null};let line=null;
-function place(k,ll){
-  S[k]=[ll.lat??ll[0],ll.lng??ll[1]];
-  if(mk[k]) mk[k].setLatLng(S[k]);
-  else mk[k]=L.marker(S[k],{icon:pin(k==='a'?'#1d4fa3':'#d23b2f',k==='a'?'D':'A'),draggable:true}).addTo(map)
-    .on('dragend',e=>{place(k,e.target.getLatLng());named(k);route()});
+const msg=t=>$('msg').textContent=t;
+/* Deux trajets : l'aller (S.a, S.b, S.via) et le retour (S.R), qui par défaut est l'aller inversé */
+const edR=()=>S.adv&&S.leg==='r';          // on affiche/édite le retour
+const sepR=()=>S.adv&&!S.rLinked;           // retour tracé séparément
+const lockR=()=>edR()&&!sepR();             // retour = aller inversé, non modifiable
+const revA=()=>({a:S.b,b:S.a,via:[...(S.via||[])].reverse(),an:S.bn,bn:S.an});
+const cur=()=>edR()?(sepR()?S.R:revA()):S;
+const geo={a:null,r:null};let markers=[],lines=[];
+function drawMarkers(){
+  markers.forEach(m=>map.removeLayer(m));markers=[];
+  const g=cur(),lk=lockR();
+  const add=(p,c,t,drag,click)=>{const m=L.marker(p,{icon:pin(c,t),draggable:!lk,opacity:lk?.55:1}).addTo(map);
+    if(!lk){m.on('dragend',e=>drag(e.target.getLatLng()));if(click)m.on('click',click)}markers.push(m)};
+  if(g.a) add(g.a,'#1d4fa3','D',ll=>setPt('a',ll));
+  if(g.b) add(g.b,'#d23b2f','A',ll=>setPt('b',ll));
+  if(S.adv)(g.via||[]).forEach((p,i)=>add(p,'#5b6576',i+1,ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
+  $('an').textContent=g.an||(g.a?'Point choisi':'Touchez la carte');$('bn').textContent=g.bn||(g.b?'Point choisi':'—');
 }
+function drawLines(fit){
+  lines.forEach(l=>map.removeLayer(l));lines=[];
+  const act=edR()&&sepR()?geo.r:geo.a,oth=sepR()?(edR()?geo.a:geo.r):null;
+  if(oth) lines.push(L.geoJSON(oth,{style:{color:'#5b6576',weight:4,opacity:.6,dashArray:'6 8'}}).addTo(map));
+  if(act){const l=L.geoJSON(act,{style:{color:edR()?'#d23b2f':'#1d4fa3',weight:5,opacity:.85}}).addTo(map);lines.push(l);if(fit)map.fitBounds(l.getBounds(),{padding:[40,40]})}
+}
+function setPt(k,ll){const g=cur();g[k]=[ll.lat??ll[0],ll.lng??ll[1]];drawMarkers();named(k,g);route()}
 function setMode(m){S.mode=m;$('mA').setAttribute('aria-pressed',m==='a');$('mB').setAttribute('aria-pressed',m==='b');$('mV').setAttribute('aria-pressed',m==='v')}
 $('mA').onclick=()=>setMode('a');$('mB').onclick=()=>setMode('b');$('mV').onclick=()=>setMode('v');
-let mkv=[];
-function drawVia(){
-  mkv.forEach(m=>map.removeLayer(m));
-  mkv=S.adv?S.via.map((p,i)=>L.marker(p,{icon:pin('#5b6576',i+1),draggable:true}).addTo(map)
-    .on('dragend',e=>{const ll=e.target.getLatLng();S.via[i]=[ll.lat,ll.lng];route()})
-    .on('click',()=>{S.via.splice(i,1);drawVia();route()})):[];
-}
-map.on('click',e=>{if(S.mode==='v'){S.via.push([e.latlng.lat,e.latlng.lng]);drawVia();route();return}
-  const k=S.mode;place(k,e.latlng);named(k);if(k==='a')setMode('b');route()});
+const locked=()=>{if(lockR()){msg('Le retour suit l\'aller : décochez « Retour par le même trajet » pour le tracer.');return true}return false};
+map.on('click',e=>{
+  if(locked())return;
+  const g=cur(),ll=[e.latlng.lat,e.latlng.lng];
+  if(S.mode==='v'){(g.via=g.via||[]).push(ll);drawMarkers();route();return}
+  const k=S.mode;setPt(k,ll);if(k==='a')setMode('b');
+});
 $('geo').onclick=()=>{
+  if(locked())return;
   if(!navigator.geolocation){msg('Géolocalisation indisponible');return}
   msg('Localisation…');
-  navigator.geolocation.getCurrentPosition(p=>{place('a',[p.coords.latitude,p.coords.longitude]);named('a');setMode('b');map.setView(S.a,11);route()},
+  navigator.geolocation.getCurrentPosition(p=>{setPt('a',[p.coords.latitude,p.coords.longitude]);setMode('b');map.setView(cur().a,11)},
     ()=>msg('Position refusée ou introuvable'),{enableHighAccuracy:true,timeout:10000});
 };
-const msg=t=>$('msg').textContent=t;
-
-async function named(k){
-  $(k+'n').textContent='…';
+async function named(k,g){
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${S[k][0]}&lon=${S[k][1]}`);
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${g[k][0]}&lon=${g[k][1]}`);
     const j=await r.json(),a=j.address||{};
-    S[k+'n']=a.village||a.town||a.city||a.hamlet||a.municipality||j.name||(j.display_name||'').split(',')[0]||'Point choisi';
-  }catch(e){S[k+'n']=S[k].map(v=>v.toFixed(3)).join(', ')}
-  $(k+'n').textContent=S[k+'n'];save();
+    g[k+'n']=a.village||a.town||a.city||a.hamlet||a.municipality||j.name||(j.display_name||'').split(',')[0]||'Point choisi';
+  }catch(e){g[k+'n']=g[k].map(v=>v.toFixed(3)).join(', ')}
+  drawMarkers();save();calc();
 }
-async function route(keep){
-  if(!S.a||!S.b){save();return}
-  msg('Calcul de l\'itinéraire…');
+/* Calcule l'itinéraire d'un trajet ('a' ou 'r') et ne met à jour QUE sa distance */
+async function routeLeg(L,keep,fit){
+  const r=L==='r',g=r?S.R:S;
+  if(!g.a||!g.b){geo[L]=null;drawLines();save();calc();return}
+  msg(`Calcul de l'itinéraire ${r?'retour':'aller'}…`);
   try{
-    const pts=[S.a,...(S.adv?S.via:[]),S.b].map(p=>`${p[1]},${p[0]}`).join(';');
+    const pts=[g.a,...(S.adv?g.via||[]:[]),g.b].map(p=>`${p[1]},${p[0]}`).join(';');
     const url=`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`;
     let j,note='';
     if(S.adv&&S.noMw){try{j=await (await fetch(url+'&exclude=motorway')).json()}catch(x){}
       if(!j||j.code!=='Ok'){j=null;note=' (évitement des autoroutes indisponible : ajoutez une étape)'}}
     if(!j) j=await (await fetch(url)).json();
     if(j.code!=='Ok'||!j.routes.length) throw 0;
-    const rt=j.routes[0];
-    if(!(keep&&num(S.dist))){S.dist=Math.round(rt.distance/100)/10;$('dist').value=S.dist}
-    if(line) map.removeLayer(line);
-    line=L.geoJSON(rt.geometry,{style:{color:'#1d4fa3',weight:5,opacity:.85}}).addTo(map);
-    map.fitBounds(line.getBounds(),{padding:[40,40]});
+    const rt=j.routes[0],km=Math.round(rt.distance/100)/10,f=r?'distR':'dist';
+    if(!(keep&&num(S[f]))){S[f]=km;$(f).value=km}
+    geo[L]=rt.geometry;drawLines(fit!==false);
     const h=Math.floor(rt.duration/3600),m=Math.round(rt.duration%3600/60);
-    msg(`Itinéraire : ${String(S.dist).replace('.',',')} km, environ ${h?h+' h ':''}${m} min${note}. Distance modifiable ci-dessous.`);
+    if(L===(edR()&&sepR()?'r':'a')) msg(`Itinéraire ${r?'retour':'aller'} : ${String(S[f]).replace('.',',')} km, environ ${h?h+' h ':''}${m} min${note} → « Distance ${r?'retour':'aller'} ».`);
   }catch(e){msg('Itinéraire indisponible (hors ligne ?) : saisissez la distance à la main.')}
   calc();
 }
+const route=keep=>routeLeg(edR()&&sepR()?'r':'a',keep);
 
 $('sf').onsubmit=async e=>{
-  e.preventDefault();const q=$('q').value.trim();if(!q)return;
+  e.preventDefault();if(locked())return;const q=$('q').value.trim();if(!q)return;
   $('hits').innerHTML='<li class="empty">Recherche…</li>';
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=fr,it,ch,es&accept-language=fr&q=${encodeURIComponent(q)}`);
     const j=await r.json();
     $('hits').innerHTML=j.length?j.map((h,i)=>`<li><button type="button" data-i="${i}">${esc(h.display_name)}</button></li>`).join(''):'<li class="empty">Aucun résultat</li>';
     $('hits').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-      const h=j[b.dataset.i],k=S.mode;place(k,[+h.lat,+h.lon]);S[k+'n']=h.name||h.display_name.split(',')[0];$(k+'n').textContent=S[k+'n'];
-      $('hits').innerHTML='';$('q').value='';map.setView(S[k],12);if(k==='a')setMode('b');route();
+      const h=j[b.dataset.i],k=S.mode==='b'?'b':'a',g=cur();
+      g[k]=[+h.lat,+h.lon];g[k+'n']=h.name||h.display_name.split(',')[0];drawMarkers();
+      $('hits').innerHTML='';$('q').value='';map.setView(g[k],12);if(k==='a')setMode('b');route();
     });
   }catch(err){$('hits').innerHTML='<li class="empty">Recherche indisponible</li>'}
+};
+
+/* Onglets Aller / Retour (mode avancé) */
+function setLeg(l){
+  S.leg=l;document.body.classList.toggle('ret',edR());
+  $('lA').setAttribute('aria-pressed',l==='a');$('lR').setAttribute('aria-pressed',l==='r');
+  if(S.mode==='v'&&lockR())setMode('a');
+  drawMarkers();drawLines(true);msg(lockR()?'Retour = aller inversé. Décochez la case pour tracer un autre retour.':'');save();
+}
+$('lA').onclick=()=>setLeg('a');$('lR').onclick=()=>setLeg('r');
+$('rLink').checked=S.rLinked;
+$('rLink').onchange=()=>{
+  S.rLinked=$('rLink').checked;
+  if(S.rLinked){S.distR='';$('distR').value='';geo.r=null;drawMarkers();drawLines(true);msg('Retour = aller inversé.');calc();save();return}
+  const v=revA();S.R={a:v.a,b:v.b,via:v.via,an:v.an,bn:v.bn};   // point de départ : l'aller inversé, à modifier
+  drawMarkers();routeLeg('r');
 };
 
 /* ---- Formulaire ---- */
@@ -310,9 +350,9 @@ const setE=e=>{if(e==='ik'&&!S.adv)e='th';S.energie=e;document.body.dataset.e=e;
   $('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');$('eIk').setAttribute('aria-pressed',e==='ik');calc()};
 $('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');$('eIk').onclick=()=>setE('ik');
 const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-pressed',v);
-  if(!v&&S.mode==='v')setMode('b');if(!v&&S.energie==='ik')setE('th');drawVia();renderPeople();calc()};
-$('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&(S.via.length||S.noMw))route()};
-$('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;route()};
+  if(!v&&S.mode==='v')setMode('b');if(!v&&S.energie==='ik')setE('th');setLeg(v?S.leg:'a');renderPeople();calc()};
+$('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&(S.via.length||S.noMw))routeLeg('a',false,false)};
+$('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;routeLeg('a',false,!edR());if(sepR())routeLeg('r',false,edR())};
 $('pertes').checked=S.pertes;$('pertes').onchange=()=>{S.pertes=$('pertes').checked;calc()};
 $('dp').checked=S.dp;$('dp').onchange=()=>{S.dp=$('dp').checked;calc()};
 
@@ -388,11 +428,10 @@ let armed=false;
 $('reset').onclick=()=>{
   if(!armed){armed=true;$('reset').textContent='Confirmer ?';setTimeout(()=>{armed=false;$('reset').textContent='Nouveau trajet'},3000);return}
   armed=false;$('reset').textContent='Nouveau trajet';
-  ['a','b'].forEach(k=>{if(mk[k]){map.removeLayer(mk[k]);mk[k]=null}S[k]=null;S[k+'n']='';});
-  if(line){map.removeLayer(line);line=null}
-  S.dist='';S.distR='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';S.via=[];drawVia();S.people.forEach(p=>{p.al=true;p.re=true;p.ka=p.kr=''});
+  S.a=S.b=null;S.an=S.bn='';S.via=[];S.R={a:null,b:null,via:[],an:'',bn:''};S.rLinked=true;$('rLink').checked=true;geo.a=geo.r=null;
+  S.dist='';S.distR='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';setLeg('a');S.people.forEach(p=>{p.al=true;p.re=true;p.ka=p.kr=''});
   ['dist','distR','pa','pr','ra','rak','rr','rrk'].forEach(id=>$(id).value=S[id]);
-  $('an').textContent='Touchez la carte';$('bn').textContent='—';setMode('a');msg('');renderPeople();calc();
+  drawLines();setMode('a');msg('');renderPeople();calc();
 };
 
 let dip=null;
@@ -412,10 +451,11 @@ $('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice.cat
 addEventListener('appinstalled',()=>{$('inst').hidden=true;$('ban').hidden=true});
 
 /* ---- Restauration ---- */
-['a','b'].forEach(k=>{if(S[k]){place(k,S[k]);$(k+'n').textContent=S[k+'n']||'Point choisi'}});
 setMode(S.a&&!S.b?'b':'a');
-S.adv=!!S.adv;document.body.classList.toggle('adv',S.adv);$('advB').setAttribute('aria-pressed',S.adv);drawVia();
-if(S.a&&S.b) route(true); else if(S.a) map.setView(S.a,10);
+S.adv=!!S.adv;document.body.classList.toggle('adv',S.adv);$('advB').setAttribute('aria-pressed',S.adv);
+setLeg(S.adv?S.leg:'a');
+if(S.a&&S.b) routeLeg('a',true,!edR()); else if(S.a) map.setView(S.a,10);
+if(sepR()&&S.R.a&&S.R.b) routeLeg('r',true,edR());
 setE(S.energie);renderPeople();calc();
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
