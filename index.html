@@ -145,13 +145,17 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
 .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px;color:var(--ink)}
 .chk input{width:22px;height:22px;min-height:0}
 .empty{color:var(--mute);font-size:15px;padding:8px 0}
-.kms{grid-column:1/-1;display:flex;gap:8px}.kms label{flex:1;font-size:13px}.kms input{min-height:40px;padding:6px 10px}
+.kms{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.kms .pt{flex:1 1 140px;background:transparent;border:1.5px dashed var(--line);color:var(--ink);font-weight:500;font-size:14px;min-height:40px}
+.kms .pt.on{border-style:solid;border-color:#b45309;color:#b45309}
+.kms .pt.wait{background:#b45309;color:#fff;border-color:#b45309}
+.kms .ptx{background:transparent;color:var(--mute);min-height:40px;padding:0 8px}
 </style>
 <section class="card">
   <h2>Équipage</h2>
   <label>Conducteur (a avancé les frais)<input id="driver" placeholder="Prénom du conducteur"></label>
   <label class="chk"><input type="checkbox" id="dp"> Le conducteur paie sa part</label>
-  <p class="hint adv">Passager pris ou déposé en route : indiquez ses km sur chaque trajet (vide = trajet complet). Le coût est réparti au prorata des km parcourus.</p>
+  <p class="hint adv">Passager pris en route : touchez « 📍 Monte où ? » puis la carte (et « Descend où ? » pour le retour). Chaque tronçon est partagé entre les personnes présentes dans la voiture.</p>
   <ul class="people" id="people"></ul>
   <form class="add" id="af"><input id="pn" placeholder="Ajouter un passager" autocomplete="off"><button>Ajouter</button></form>
 </section>
@@ -199,7 +203,7 @@ details.card h3.sub{margin:14px 0 6px}
   <h3 class="sub">Utilisation</h3>
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
-  <p><b>Mode avancé :</b> onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, km par passager (pris en route, payé au prorata), calcul au barème kilométrique du club.</p>
+  <p><b>Mode avancé :</b> onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km), calcul au barème kilométrique du club.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
 
@@ -257,8 +261,30 @@ function drawMarkers(){
   if(g.a) add(g.a,'#1d4fa3','D',ll=>setPt('a',ll));
   if(g.b) add(g.b,'#d23b2f','A',ll=>setPt('b',ll));
   if(S.adv)(g.via||[]).forEach((p,i)=>add(p,'#5b6576',i+1,ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
+  if(S.adv) S.people.forEach(p=>{
+    const k=edR()?'dn':'up';if(!p[k]||!(edR()?p.re:p.al))return;
+    const m=L.marker(p[k],{icon:pin('#b45309',esc((p.n[0]||'?').toUpperCase())),draggable:true,title:p.n}).addTo(map)
+      .on('dragend',e=>{const ll=e.target.getLatLng();p[k]=[ll.lat,ll.lng];renderPeople();calc()});
+    markers.push(m);
+  });
   $('an').textContent=g.an||(g.a?'Point choisi':'Touchez la carte');$('bn').textContent=g.bn||(g.b?'Point choisi':'—');
 }
+/* Position (0→1) d'un point le long d'un itinéraire GeoJSON, par projection sur la polyligne */
+function proj(g,pt){
+  const c=g.coordinates,k=Math.cos(pt[0]*Math.PI/180),X=q=>[q[0]*k*111320,q[1]*110540],P=X([pt[1],pt[0]]);
+  let tot=0,best=1e18,at=0;
+  for(let i=0;i<c.length-1;i++){
+    const A=X(c[i]),B=X(c[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],l2=dx*dx+dy*dy,len=Math.sqrt(l2);
+    const u=l2?Math.max(0,Math.min(1,((P[0]-A[0])*dx+(P[1]-A[1])*dy)/l2)):0;
+    const ex=A[0]+u*dx-P[0],ey=A[1]+u*dy-P[1],dd=ex*ex+ey*ey;
+    if(dd<best){best=dd;at=tot+u*len}
+    tot+=len;
+  }
+  return tot?at/tot:0;
+}
+const posA=pt=>pt&&geo.a?proj(geo.a,pt):null;
+const posR=pt=>!pt?null:sepR()?(geo.r?proj(geo.r,pt):null):(geo.a?1-proj(geo.a,pt):null);
+let pick=null;   // {i,k} : passager dont on place le point de montée (up) ou de descente (dn)
 function drawLines(fit){
   lines.forEach(l=>map.removeLayer(l));lines=[];
   const act=edR()&&sepR()?geo.r:geo.a,oth=sepR()?(edR()?geo.a:geo.r):null;
@@ -270,6 +296,10 @@ function setMode(m){S.mode=m;$('mA').setAttribute('aria-pressed',m==='a');$('mB'
 $('mA').onclick=()=>setMode('a');$('mB').onclick=()=>setMode('b');$('mV').onclick=()=>setMode('v');
 const locked=()=>{if(lockR()){msg('Le retour suit l\'aller : décochez « Retour par le même trajet » pour le tracer.');return true}return false};
 map.on('click',e=>{
+  if(pick){const p=S.people[pick.i],ll=[e.latlng.lat,e.latlng.lng];p[pick.k]=ll;
+    let t=`${p.n} : ${pick.k==='up'?'montée à l\'aller':'descente au retour'} placée.`;
+    if(pick.k==='up'&&p.re&&!p.dn){p.dn=ll;t+=' Descente au retour mise au même endroit (modifiable).'}
+    pick=null;drawMarkers();renderPeople();calc();msg(t);return}
   if(locked())return;
   const g=cur(),ll=[e.latlng.lat,e.latlng.lng];
   if(S.mode==='v'){(g.via=g.via||[]).push(ll);drawMarkers();route();return}
@@ -305,7 +335,7 @@ async function routeLeg(L,keep,fit){
     if(j.code!=='Ok'||!j.routes.length) throw 0;
     const rt=j.routes[0],km=Math.round(rt.distance/100)/10,f=r?'distR':'dist';
     if(!(keep&&num(S[f]))){S[f]=km;$(f).value=km}
-    geo[L]=rt.geometry;drawLines(fit!==false);
+    geo[L]=rt.geometry;drawLines(fit!==false);renderPeople();
     const h=Math.floor(rt.duration/3600),m=Math.round(rt.duration%3600/60);
     if(L===(edR()&&sepR()?'r':'a')) msg(`Itinéraire ${r?'retour':'aller'} : ${String(S[f]).replace('.',',')} km, environ ${h?h+' h ':''}${m} min${note} → « Distance ${r?'retour':'aller'} ».`);
   }catch(e){msg('Itinéraire indisponible (hors ligne ?) : saisissez la distance à la main.')}
@@ -339,7 +369,7 @@ $('lA').onclick=()=>setLeg('a');$('lR').onclick=()=>setLeg('r');
 $('rLink').checked=S.rLinked;
 $('rLink').onchange=()=>{
   S.rLinked=$('rLink').checked;
-  if(S.rLinked){S.distR='';$('distR').value='';geo.r=null;drawMarkers();drawLines(true);msg('Retour = aller inversé.');calc();save();return}
+  if(S.rLinked){S.distR='';$('distR').value='';geo.r=null;drawMarkers();drawLines(true);renderPeople();msg('Retour = aller inversé.');calc();save();return}
   const v=revA();S.R={a:v.a,b:v.b,via:v.via,an:v.an,bn:v.bn};   // point de départ : l'aller inversé, à modifier
   drawMarkers();routeLeg('r');
 };
@@ -356,20 +386,33 @@ $('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;routeL
 $('pertes').checked=S.pertes;$('pertes').onchange=()=>{S.pertes=$('pertes').checked;calc()};
 $('dp').checked=S.dp;$('dp').onchange=()=>{S.dp=$('dp').checked;calc()};
 
+function ptBtn(p,i,k){
+  const up=k==='up',t=up?posA(p.up):posR(p.dn),D=up?num(S.dist):(num(S.distR)||num(S.dist));
+  const w=pick&&pick.i===i&&pick.k===k;
+  const lab=w?'Touchez la carte…':!p[k]?(up?'📍 Monte où ? (aller)':'📍 Descend où ? (retour)')
+    :t==null?(up?'📍 Montée placée':'📍 Descente placée')
+    :(up?`📍 Monte au km ${Math.round(t*D)}`:`📍 Descend au km ${Math.round(t*D)}`);
+  return `<button class="pt${p[k]?' on':''}${w?' wait':''}" data-i="${i}" data-k="${k}">${lab}</button>${p[k]?`<button class="ptx" data-i="${i}" data-k="${k}" aria-label="Retirer ce point">✕</button>`:''}`;
+}
 function renderPeople(){
   $('people').innerHTML=S.people.length?S.people.map((p,i)=>`<li><span class="n">${esc(p.n)}</span>
     <button class="tg" data-i="${i}" data-k="al" aria-pressed="${p.al}">Aller</button>
     <button class="tg" data-i="${i}" data-k="re" aria-pressed="${p.re}">Retour</button>
     <button class="del" data-i="${i}" aria-label="Retirer ${esc(p.n)}">×</button>
-    ${S.adv&&(p.al||p.re)?`<div class="kms">${p.al?`<label>km aller<input type="number" inputmode="decimal" min="0" data-i="${i}" data-k="ka" value="${esc(p.ka||'')}" placeholder="tout"></label>`:''}${p.re?`<label>km retour<input type="number" inputmode="decimal" min="0" data-i="${i}" data-k="kr" value="${esc(p.kr||'')}" placeholder="tout"></label>`:''}</div>`:''}</li>`).join('')
+    ${S.adv&&(p.al||p.re)?`<div class="kms">${p.al?ptBtn(p,i,'up'):''}${p.re?ptBtn(p,i,'dn'):''}</div>`:''}</li>`).join('')
     :'<li class="empty" style="display:block">Aucun passager. Ajoutez les membres du club ci-dessous ; ils restent enregistrés pour les prochaines sorties.</li>';
 }
 $('people').onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
-  if(b.classList.contains('del')) S.people.splice(i,1); else S.people[i][b.dataset.k]=!S.people[i][b.dataset.k];
-  renderPeople();calc();
+  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,k=b.dataset.k,p=S.people[i];
+  if(b.classList.contains('pt')){
+    if(pick&&pick.i===i&&pick.k===k){pick=null;msg('')}
+    else{pick={i,k};setLeg(k==='up'?'a':'r');msg(`Touchez la carte à l'endroit où ${p.n} ${k==='up'?'monte (aller)':'descend (retour)'}.`);
+      document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'center'})}
+    renderPeople();return}
+  if(b.classList.contains('ptx')){delete p[k];drawMarkers();renderPeople();calc();return}
+  if(b.classList.contains('del')){S.people.splice(i,1);pick=null} else p[k]=!p[k];
+  drawMarkers();renderPeople();calc();
 };
-$('people').oninput=e=>{const t=e.target;if(t.dataset.k){S.people[+t.dataset.i][t.dataset.k]=t.value;calc()}};
 $('af').onsubmit=e=>{
   e.preventDefault();const n=$('pn').value.trim();if(!n)return;
   S.people.push({n,al:true,re:true});$('pn').value='';renderPeople();calc();
@@ -385,13 +428,23 @@ function calc(){
   const ca=fA+num(S.pa),cr=fR+num(S.pr),lbl={th:'carburant',el:'électricité',ik:'indemnité km'}[E];
   const pa=S.people.filter(p=>p.al),pr=S.people.filter(p=>p.re);
   const na=pa.length+(S.dp?1:0),nr=pr.length+(S.dp?1:0);
-  // part d'un trajet complet ; un passager partiel paie au prorata de ses km
-  const w=(p,k,D)=>{if(!adv)return 1;const v=num(p[k]);return v&&D&&v<D?v/D:1};
-  const WA=pa.reduce((t,p)=>t+w(p,'ka',d),0)+(S.dp?1:0),WR=pr.reduce((t,p)=>t+w(p,'kr',dR),0)+(S.dp?1:0);
-  const partA=pa.some(p=>w(p,'ka',d)<1),partR=pr.some(p=>w(p,'kr',dR)<1);
-  const sa=WA?ca/WA:0,sr=WR?cr/WR:0;
+  // Intervalle parcouru par chaque passager (0 = départ, 1 = arrivée du trajet)
+  const ivA=p=>{const t=adv?posA(p.up):null;return t==null?[0,1]:[t,1]};
+  const ivR=p=>{const t=adv?posR(p.dn):null;return t==null?[0,1]:[0,t]};
+  // Chaque tronçon est partagé entre les personnes présentes ; un tronçon sans passager reste au conducteur
+  const split=(C,iv)=>{
+    const cut=[...new Set([0,1,...iv.flat()])].sort((x,y)=>x-y),pay=iv.map(()=>0);let drv=0;
+    for(let k=0;k<cut.length-1;k++){const x=cut[k],y=cut[k+1],c=C*(y-x);if(c<=0)continue;
+      const on=iv.map((v,i)=>v[0]<=x+1e-9&&v[1]>=y-1e-9?i:-1).filter(i=>i>=0);
+      if(!on.length){drv+=c;continue}
+      const n=on.length+(S.dp?1:0);on.forEach(i=>pay[i]+=c/n);if(S.dp)drv+=c/n}
+    return {pay,drv};
+  };
+  const IA=pa.map(ivA),IR=pr.map(ivR),XA=split(ca,IA),XR=split(cr,IR);
+  const partA=IA.some(v=>v[0]>0),partR=IR.some(v=>v[1]<1);
+  const sa=na?ca/na:0,sr=nr?cr/nr:0;
   const fr=v=>v.toLocaleString('fr-FR');
-  const shareTxt=(s,n,part)=>part?`${eur(s)} par place complète`:`${eur(s)} × ${n}`;
+  const shareTxt=(s,n,part)=>part?'réparti par tronçon':`${eur(s)} × ${n}`;
   const drv=S.driver.trim()||'Conducteur';
   $('total').textContent=eur(ca+cr);
   $('sub').textContent=`${lbl[0].toUpperCase()+lbl.slice(1)} ${eur(fA+fR)} · péages ${eur(num(S.pa)+num(S.pr))}`;
@@ -399,12 +452,14 @@ function calc(){
   $('sr').textContent=nr?shareTxt(sr,nr,partR):'—';
   $('ta').textContent=`Total aller : ${eur(ca)}`;$('tr').textContent=`Total retour : ${eur(cr)}`;
   const rows=S.people.filter(p=>p.al||p.re).map(p=>{
-    const wa=p.al?w(p,'ka',d):0,wr=p.re?w(p,'kr',dR):0,v=sa*wa+sr*wr;
-    const parts=[p.al&&(wa<1?`aller ${fr(num(p.ka))} km`:'aller'),p.re&&(wr<1?`retour ${fr(num(p.kr))} km`:'retour')].filter(Boolean);
-    return {n:p.n,v,t:parts.length===2?parts.join(' + '):parts[0]+(wa+wr<1?'':' seul')};
+    const ia=pa.indexOf(p),ir=pr.indexOf(p),v=(ia>=0?XA.pay[ia]:0)+(ir>=0?XR.pay[ir]:0);
+    const a=ia>=0?IA[ia]:null,r=ir>=0?IR[ir]:null;
+    const parts=[a&&(a[0]>0?`aller depuis le km ${Math.round(a[0]*d)}`:'aller'),r&&(r[1]<1?`retour jusqu'au km ${Math.round(r[1]*dR)}`:'retour')].filter(Boolean);
+    return {n:p.n,v,t:parts.length===2?parts.join(' + '):parts[0]+(a&&a[0]>0||r&&r[1]<1?'':' seul')};
   });
   let html=rows.map(r=>`<li><span>${esc(r.n)}<em>${r.t}</em></span><b>${eur(r.v)}</b></li>`).join('');
-  if(S.dp&&rows.length) html+=`<li class="me"><span>${esc(drv)}<em>part du conducteur, déjà payée</em></span><b>${eur(sa+sr)}</b></li>`;
+  const dTot=XA.drv+XR.drv;
+  if(rows.length&&dTot>0.005) html+=`<li class="me"><span>${esc(drv)}<em>part du conducteur, déjà payée</em></span><b>${eur(dTot)}</b></li>`;
   $('owe').innerHTML=html||'<li class="empty">Ajoutez des passagers pour voir la répartition.</li>';
   const trip=S.an&&S.bn?`${S.an} → ${S.bn}`:'Sortie club';
   summary=`🚗 Covoit ${trip} (${dR!==d?`${fr(d)} km aller, ${fr(dR)} km retour`:`${fr(d)} km × 2`})\n`+
@@ -429,7 +484,7 @@ $('reset').onclick=()=>{
   if(!armed){armed=true;$('reset').textContent='Confirmer ?';setTimeout(()=>{armed=false;$('reset').textContent='Nouveau trajet'},3000);return}
   armed=false;$('reset').textContent='Nouveau trajet';
   S.a=S.b=null;S.an=S.bn='';S.via=[];S.R={a:null,b:null,via:[],an:'',bn:''};S.rLinked=true;$('rLink').checked=true;geo.a=geo.r=null;
-  S.dist='';S.distR='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';setLeg('a');S.people.forEach(p=>{p.al=true;p.re=true;p.ka=p.kr=''});
+  S.dist='';S.distR='';S.pa=0;S.pr=0;S.ra=S.rak=S.rr=S.rrk='';setLeg('a');S.people.forEach(p=>{p.al=true;p.re=true;delete p.up;delete p.dn;delete p.ka;delete p.kr});pick=null;
   ['dist','distR','pa','pr','ra','rak','rr','rrk'].forEach(id=>$(id).value=S[id]);
   drawLines();setMode('a');msg('');renderPeople();calc();
 };
