@@ -38,12 +38,12 @@ button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 14px
 header{background:var(--blue);color:#fff;padding:14px max(14px,env(safe-area-inset-left)) 12px}
 header .hd{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
 #reset{flex:none}header h1{white-space:nowrap}
-@media(max-width:420px){body.adv header h1>span{display:none}}
+@media(max-width:420px){body.adv header h1>.logo{display:none}}
 header h1{font-size:24px;display:flex;align-items:center;gap:8px}
 .badge{font:600 12px Barlow,sans-serif;background:var(--acc);color:#1a1a1a;border-radius:6px;padding:3px 8px}
 #reset{background:transparent;border:1.5px solid #ffffff99;color:#fff;font-size:14px;min-height:40px;padding:0 10px}
 #reset.arm{background:#fff;color:var(--red);border-color:#fff}
-header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px;font-size:22px}
+header h1 .logo{width:34px;height:34px;border-radius:8px;box-shadow:0 0 0 1.5px #ffffff80;flex:none}
 .mapbox{position:relative;height:44vh;min-height:280px;border-radius:14px;overflow:hidden;margin-top:14px;border:1px solid var(--line)}
 #map{position:absolute;inset:0}
 .modes{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -62,7 +62,7 @@ header h1 span{background:#fff;color:var(--blue);border-radius:6px;padding:0 8px
 .trip small{color:var(--mute);display:block;font-size:13px}
 #msg{color:var(--mute);font-size:14px;min-height:21px;margin-top:6px}
 </style>
-<header><div class="hd"><h1><span>A</span>Covoit Club<em class="badge adv">Avancé</em></h1><button type="button" id="reset">Nouveau trajet</button></div></header>
+<header><div class="hd"><h1><img class="logo" src="icon-192.png" alt="">Covoit Club<em class="badge adv">Avancé</em></h1><button type="button" id="reset">Nouveau trajet</button></div></header>
 <style>
 #ban{background:var(--acc);color:#1a1a1a;padding:10px max(14px,env(safe-area-inset-left));font-size:15px}
 #ban .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center}
