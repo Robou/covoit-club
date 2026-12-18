@@ -94,7 +94,7 @@ body.ret .mapbox{outline:3px solid var(--red);outline-offset:-3px}
 <div class="modes" role="group" aria-label="Que placer sur la carte">
   <button type="button" id="mA" aria-pressed="true">● Départ</button>
   <button type="button" id="mB" aria-pressed="false">🏁 Arrivée</button>
-  <button type="button" id="mV" class="adv" aria-pressed="false">⚙ ＋ Étape</button>
+  <button type="button" id="mV" aria-pressed="false">＋ Étape</button>
   <button type="button" id="geo" aria-label="Ma position comme départ">◎ Ma position</button>
 </div>
 <div class="mapbox" style="margin-top:8px">
@@ -216,7 +216,8 @@ details.card h3.sub{margin:14px 0 6px}
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
   <p><b>Nouveau trajet</b> (en haut) efface le trajet, les péages et la liste des passagers ; les réglages du véhicule sont gardés.</p>
-  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km).</p>
+  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), évitement des autoroutes, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km).</p>
+  <p><b>Étapes :</b> touchez « ＋ Étape » puis la carte pour indiquer par où vous êtes passés, dans l'ordre du trajet ; l'itinéraire et la distance sont recalculés. Touchez une étape pour la retirer, ou faites-la glisser.</p>
   <p><b>Barème :</b> mode de calcul au tarif kilométrique du club (0,34 €/km par véhicule, péages en plus), partagé entre tous les participants, conducteur compris.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
@@ -287,7 +288,7 @@ function drawMarkers(){
     if(!lk){m.on('dragend',e=>drag(e.target.getLatLng()));if(click)m.on('click',click)}markers.push(m)};
   if(g.a) add(g.a,pin('#1d4fa3','<span class="dot"></span>'),ll=>setPt('a',ll));
   if(g.b) add(g.b,FLAG,ll=>setPt('b',ll));
-  if(S.adv)(g.via||[]).forEach((p,i)=>add(p,pin('#5b6576',i+1),ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
+  (g.via||[]).forEach((p,i)=>add(p,pin('#5b6576',i+1),ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
   if(S.adv) S.people.forEach(p=>{
     const k=edR()?'dn':'up';if(!p[k]||!(edR()?p.re:p.al))return;
     const m=L.marker(p[k],{icon:pin('#b45309',esc((p.n[0]||'?').toUpperCase())),draggable:true,title:p.n}).addTo(map)
@@ -358,7 +359,7 @@ async function routeLeg(L,keep,fit){
   if(!g.a||!g.b){geo[L]=null;drawLines();save();calc();return}
   msg(`Calcul de l'itinéraire ${r?'retour':'aller'}…`);
   try{
-    const pts=[g.a,...(S.adv?g.via||[]:[]),g.b].map(p=>`${p[1]},${p[0]}`).join(';');
+    const pts=[g.a,...(g.via||[]),g.b].map(p=>`${p[1]},${p[0]}`).join(';');
     const url=`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`;
     let j,note='';
     if(S.adv&&S.noMw){try{j=await (await fetch(url+'&exclude=motorway')).json()}catch(x){}
@@ -416,8 +417,8 @@ const setE=e=>{S.energie=e;document.body.dataset.e=e;
   $('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');$('eIk').setAttribute('aria-pressed',e==='ik');calc()};
 $('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');$('eIk').onclick=()=>setE('ik');
 const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-checked',v);$('advS').textContent=v?'activé':'désactivé';
-  if(!v&&S.mode==='v')setMode('');setLeg(v?S.leg:'a');renderPeople();calc()};
-$('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&(S.via.length||S.noMw))routeLeg('a',false,false)};
+  setLeg(v?S.leg:'a');renderPeople();calc()};
+$('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&S.noMw)routeLeg('a',false,false)};
 $('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;routeLeg('a',false,!edR());if(sepR())routeLeg('r',false,edR())};
 $('pertes').checked=S.pertes;$('pertes').onchange=()=>{S.pertes=$('pertes').checked;calc()};
 $('dp').checked=S.dp;$('dp').onchange=()=>{S.dp=$('dp').checked;calc()};
