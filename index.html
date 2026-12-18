@@ -125,7 +125,7 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
     <label class="full unit">Distance aller<span class="nadv"> (km, identique au retour)</span><input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
     <label class="full unit adv">⚙ Distance retour<input id="distR" type="number" inputmode="decimal" min="0" step="0.1" placeholder="comme l'aller"><i>km</i><span class="hint">Vide = même distance qu'à l'aller</span></label>
     <div class="full seg" role="group" aria-label="Mode de calcul"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button><button type="button" id="eIk" class="adv">⚙ Barème</button></div>
-    <label class="full unit ik">⚙ Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ex. 0,30"><i>€/km</i><span class="hint">Montant au km du barème du club ; les péages s'ajoutent (mettez 0 s'ils sont inclus).</span></label>
+    <label class="full unit ik">⚙ Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,34"><i>€/km</i><span class="hint">Tarif du CAF Avignon : 0,34 €/km par véhicule (Comité Directeur, mars 2024), péages en plus.</span></label>
     <label class="unit th">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i><span class="hint dflt" data-f="conso">Valeur par défaut, à vérifier</span></label>
     <label class="unit th">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i><span class="hint"><a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">Voir les prix</a></span><span class="hint dflt" data-f="prix">Valeur par défaut, à vérifier</span></label>
     <label class="unit el">Consommation<input id="consoE" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh/100</i><span class="hint dflt" data-f="consoE">Valeur par défaut, à vérifier</span></label>
@@ -245,10 +245,10 @@ const $ = id => document.getElementById(id);
 const eur = v => v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='covoit-club-v1';
-const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:'',pr:'',touched:{},energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:'',via:[],noMw:false,leg:'a',rLinked:true,R:{a:null,b:null,via:[],an:'',bn:''},driver:'',dp:true,people:[],mode:'a'};
+const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:'',pr:'',touched:{},energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:0.34,via:[],noMw:false,leg:'a',rLinked:true,R:{a:null,b:null,via:[],an:'',bn:''},driver:'',dp:true,people:[],mode:'a'};
 let S;
 try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S={...def}}
-if(S.pa===0)S.pa='';if(S.pr===0)S.pr='';S.touched=S.touched||{};
+if(S.ik===''||S.ik==null)S.ik=0.34;if(S.pa===0)S.pa='';if(S.pr===0)S.pr='';S.touched=S.touched||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0};
 
