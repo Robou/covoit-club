@@ -124,8 +124,8 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
   <div class="grid">
     <label class="full unit">Distance aller<span class="nadv"> (km, identique au retour)</span><input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
     <label class="full unit adv">⚙ Distance retour<input id="distR" type="number" inputmode="decimal" min="0" step="0.1" placeholder="comme l'aller"><i>km</i><span class="hint">Vide = même distance qu'à l'aller</span></label>
-    <div class="full seg" role="group" aria-label="Mode de calcul"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button><button type="button" id="eIk" class="adv">⚙ Barème</button></div>
-    <label class="full unit ik">⚙ Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,34"><i>€/km</i><span class="hint">Tarif du CAF Avignon : 0,34 €/km par véhicule (Comité Directeur, mars 2024), péages en plus.</span></label>
+    <div class="full seg" role="group" aria-label="Mode de calcul"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button><button type="button" id="eIk">Barème</button></div>
+    <label class="full unit ik">Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,34"><i>€/km</i><span class="hint">Tarif du CAF Avignon : 0,34 €/km par véhicule (Comité Directeur, mars 2024), péages en plus.</span></label>
     <label class="unit th">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i><span class="hint dflt" data-f="conso">Valeur par défaut, à vérifier</span></label>
     <label class="unit th">Prix carburant<input id="prix" type="number" inputmode="decimal" min="0" step="0.01"><i>€/L</i><span class="hint"><a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">Voir les prix</a></span><span class="hint dflt" data-f="prix">Valeur par défaut, à vérifier</span></label>
     <label class="unit el">Consommation<input id="consoE" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh/100</i><span class="hint dflt" data-f="consoE">Valeur par défaut, à vérifier</span></label>
@@ -216,7 +216,8 @@ details.card h3.sub{margin:14px 0 6px}
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
   <p><b>Nouveau trajet</b> (en haut) efface le trajet, les péages et la liste des passagers ; les réglages du véhicule sont gardés.</p>
-  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km), calcul au barème kilométrique du club.</p>
+  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), étapes et évitement des autoroutes pour l'itinéraire, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km).</p>
+  <p><b>Barème :</b> mode de calcul au tarif kilométrique du club (0,34 €/km par véhicule, péages en plus), partagé entre tous les participants, conducteur compris.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
 
@@ -411,11 +412,11 @@ $('rLink').onchange=()=>{
 ['dist','distR','ik','conso','prix','consoE','prixE','ra','rak','rr','rrk','pa','pr','driver'].forEach(id=>{$(id).value=S[id];$(id).oninput=()=>{S[id]=$(id).value;S.touched[id]=1;dflt();calc()}});
 function dflt(){document.querySelectorAll('.dflt').forEach(e=>e.hidden=!!S.touched[e.dataset.f])}
 dflt();
-const setE=e=>{if(e==='ik'&&!S.adv)e='th';S.energie=e;document.body.dataset.e=e;
+const setE=e=>{S.energie=e;document.body.dataset.e=e;
   $('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');$('eIk').setAttribute('aria-pressed',e==='ik');calc()};
 $('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');$('eIk').onclick=()=>setE('ik');
 const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-checked',v);$('advS').textContent=v?'activé':'désactivé';
-  if(!v&&S.mode==='v')setMode('');if(!v&&S.energie==='ik')setE('th');setLeg(v?S.leg:'a');renderPeople();calc()};
+  if(!v&&S.mode==='v')setMode('');setLeg(v?S.leg:'a');renderPeople();calc()};
 $('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&(S.via.length||S.noMw))routeLeg('a',false,false)};
 $('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;routeLeg('a',false,!edR());if(sepR())routeLeg('r',false,edR())};
 $('pertes').checked=S.pertes;$('pertes').onchange=()=>{S.pertes=$('pertes').checked;calc()};
