@@ -17,7 +17,7 @@
    PICTURE: la carte du trajet, puis le ticket de répartition
    COLOUR/TYPE: bleu autoroute, blanc, accent jaune balisage ; Barlow (lettrage routier)
    LAYOUT: une colonne mobile, carte en haut, ticket en bas */
-:root{color-scheme:light dark;--blue:#1d4fa3;--bg:light-dark(#f4f6fa,#0e1728);--card:light-dark(#fff,#16223a);--ink:light-dark(#101828,#eef2f8);--mute:light-dark(#5b6576,#9aa7bd);--line:light-dark(#dde3ec,#273652);--acc:#f5c400;--red:#d23b2f}
+:root{color-scheme:light dark;--blue:#1d4fa3;--bg:light-dark(#f4f6fa,#0e1728);--card:light-dark(#fff,#16223a);--ink:light-dark(#101828,#eef2f8);--mute:light-dark(#5b6576,#9aa7bd);--line:light-dark(#dde3ec,#273652);--acc:#f5c400;--red:#d23b2f;--link:light-dark(#1d4fa3,#8db5f5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -37,12 +37,14 @@ button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 14px
 <style>
 header{background:var(--blue);color:#fff;padding:14px max(14px,env(safe-area-inset-left)) 12px}
 header .hd{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
-#reset{flex:none}header h1{white-space:nowrap}
+#reset,#helpB{flex:none}header h1{white-space:nowrap;flex:1}
+#helpB{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:#fff;color:var(--blue);font:700 24px/1 "Barlow Condensed",sans-serif}
 @media(max-width:420px){body.adv header h1>.logo{display:none}}
 header h1{font-size:24px;display:flex;align-items:center;gap:8px}
 .badge{font:600 12px Barlow,sans-serif;background:var(--acc);color:#1a1a1a;border-radius:6px;padding:3px 8px}
 #reset{background:transparent;border:1.5px solid #ffffff99;color:#fff;font-size:14px;min-height:40px;padding:0 10px}
 #reset.arm{background:#fff;color:var(--red);border-color:#fff}
+@media(max-width:400px){#reset{white-space:normal;line-height:1.1;font-size:13px;padding:2px 8px;max-width:78px}header .hd{gap:8px}}
 header h1 .logo{width:34px;height:34px;border-radius:8px;box-shadow:0 0 0 1.5px #ffffff80;flex:none}
 .mapbox{position:relative;height:44vh;min-height:280px;border-radius:14px;overflow:hidden;margin-top:14px;border:1px solid var(--line)}
 #map{position:absolute;inset:0}
@@ -62,7 +64,7 @@ header h1 .logo{width:34px;height:34px;border-radius:8px;box-shadow:0 0 0 1.5px 
 .trip small{color:var(--mute);display:block;font-size:13px}
 #msg{color:var(--mute);font-size:14px;min-height:21px;margin-top:6px}
 </style>
-<header><div class="hd"><h1><img class="logo" src="icon-192.png" alt="">Covoit Club<em class="badge adv">Avancé</em></h1><button type="button" id="reset">Nouveau trajet</button></div></header>
+<header><div class="hd"><h1><img class="logo" src="icon-192.png" alt="">Covoit Club<em class="badge adv">Avancé</em></h1><button type="button" id="reset">Nouveau trajet</button><button type="button" id="helpB" aria-label="Aide" aria-haspopup="dialog">?</button></div></header>
 <style>
 #ban{background:var(--acc);color:#1a1a1a;padding:10px max(14px,env(safe-area-inset-left));font-size:15px}
 #ban .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center}
@@ -72,6 +74,20 @@ header h1 .logo{width:34px;height:34px;border-radius:8px;box-shadow:0 0 0 1.5px 
 </style>
 <div id="ban" hidden><div class="in"><p id="banT"></p><button id="banI" hidden>Installer</button><button class="x" id="banX" aria-label="Masquer">×</button></div></div>
 <main class="wrap">
+<style>
+/* Chapitres : bandeau façon panneau d'autoroute, collé en haut de l'écran tant qu'on est dans le chapitre */
+.chap{padding:0;border-top:0;margin-top:26px;scroll-margin-top:6px}
+.ch{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -1px}
+.ch>div{display:flex;align-items:center;gap:10px;background:var(--blue);color:#fff;border-radius:14px 14px 0 0;padding:9px 14px;min-height:48px}
+.ch h2{margin:0;font-size:24px;flex:none}
+.ch i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--blue);font:700 19px/1 "Barlow Condensed",sans-serif}
+.ch span{margin-left:auto;font-size:15px;font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch span.todo{background:var(--acc);color:#1a1a1a;border-radius:6px;padding:2px 8px;font-size:14px;font-weight:600}
+.cb{padding:14px 16px 18px}.cb>:first-child{margin-top:0}
+.mapbox{isolation:isolate}
+#c1 .cb{padding:12px 12px 18px}#c1 .mapbox{border-radius:10px}#c1 .grid{margin-top:14px}#c1 .legtab{margin-top:0}
+#c1 .trip div{background:var(--bg)}
+</style>
 <style>
 .advrow{display:flex;margin-top:12px}
 #advB{background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;padding:0 2px}
@@ -89,6 +105,9 @@ header h1 .logo{width:34px;height:34px;border-radius:8px;box-shadow:0 0 0 1.5px 
 body:not(.ret) .rOnly{display:none}
 body.ret .mapbox{outline:3px solid var(--red);outline-offset:-3px}
 </style>
+<section class="card chap" id="c1">
+  <div class="ch"><div><i aria-hidden="true">1</i><h2>Trajet</h2><span id="s1"></span></div></div>
+  <div class="cb">
 <div class="seg adv legtab" role="group" aria-label="Trajet affiché sur la carte"><button type="button" id="lA" aria-pressed="true">➡️ Aller</button><button type="button" id="lR" aria-pressed="false">⬅️ Retour</button></div>
 <label class="chk rOnly"><input type="checkbox" id="rLink"> ⚙ Retour par le même trajet que l'aller</label>
 <div class="modes" role="group" aria-label="Que placer sur la carte">
@@ -105,6 +124,12 @@ body.ret .mapbox{outline:3px solid var(--red);outline-offset:-3px}
 <div class="trip"><div><small>Départ</small><span id="an">Touchez la carte</span></div><div><small>Arrivée</small><span id="bn">—</span></div></div>
 <div id="msg"></div>
 <div class="advbox adv"><label class="chk"><input type="checkbox" id="noMw"> ⚙ Éviter les autoroutes</label></div>
+<div class="grid">
+    <label class="full unit">Distance aller<span class="nadv"> (km, identique au retour)</span><input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
+    <label class="full unit adv">⚙ Distance retour<input id="distR" type="number" inputmode="decimal" min="0" step="0.1" placeholder="comme l'aller"><i>km</i><span class="hint">Vide = même distance qu'à l'aller</span></label>
+</div>
+  </div>
+</section>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -119,11 +144,10 @@ label input{margin-top:4px;color:var(--ink)}
 body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,body:not(.adv) .adv,body.adv .nadv{display:none}
 .sub{font-weight:600;font-size:15px;margin:4px 0 -4px}
 </style>
-<section class="card">
-  <h2>Trajet &amp; véhicule</h2>
+<section class="card chap" id="c2">
+  <div class="ch"><div><i aria-hidden="true">2</i><h2>Véhicule</h2><span id="s2"></span></div></div>
+  <div class="cb">
   <div class="grid">
-    <label class="full unit">Distance aller<span class="nadv"> (km, identique au retour)</span><input id="dist" type="number" inputmode="decimal" min="0" step="0.1"><i>km</i></label>
-    <label class="full unit adv">⚙ Distance retour<input id="distR" type="number" inputmode="decimal" min="0" step="0.1" placeholder="comme l'aller"><i>km</i><span class="hint">Vide = même distance qu'à l'aller</span></label>
     <div class="full seg" role="group" aria-label="Mode de calcul"><button type="button" id="eTh">Thermique</button><button type="button" id="eEl">Électrique</button><button type="button" id="eIk">Barème</button></div>
     <label class="full unit ik">Indemnité kilométrique<input id="ik" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,34"><i>€/km</i><span class="hint">Tarif du CAF Avignon : 0,34 €/km par véhicule (Comité Directeur, mars 2024), péages en plus.</span></label>
     <label class="unit th">Consommation<input id="conso" type="number" inputmode="decimal" min="0" step="0.1"><i>L/100</i><span class="hint dflt" data-f="conso">Valeur par défaut, à vérifier</span></label>
@@ -137,9 +161,7 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
     <label class="unit el">Recharge retour<input id="rr" type="number" inputmode="decimal" min="0" step="0.01"><i>€</i></label>
     <label class="unit el">Énergie retour<input id="rrk" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh</i></label>
     <p class="hint full el">Montant et kWh figurent dans l'appli ou sur le reçu de la borne. Ces kWh sont retirés de l'estimation au tarif domicile.</p>
-    <p class="hint full adv">⚙ Péages : ajoutez vos tickets sur la <a href="#metro">ligne du trajet</a>, plus bas.</p>
-    <label class="unit nadv">Péage aller<input id="pa" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
-    <label class="unit nadv">Péage retour<input id="pr" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+  </div>
   </div>
 </section>
 
@@ -161,19 +183,21 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
 .kms .pt.wait{background:var(--c);color:#fff;border-color:var(--c)}
 .bul{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font:600 12px/1 Barlow,sans-serif;margin-right:6px}
 .kms .ptx{background:transparent;color:var(--mute);min-height:40px;padding:0 8px}
-.kms .ptog{background:transparent;color:var(--blue);font-weight:500;font-size:14px;padding:0 4px;min-height:36px}
+.kms .ptog{background:transparent;color:var(--link);font-weight:500;font-size:14px;padding:0 4px;min-height:36px}
 </style>
-<section class="card">
-  <h2>Équipage</h2>
+<section class="card chap" id="c3">
+  <div class="ch"><div><i aria-hidden="true">3</i><h2>Équipage</h2><span id="s3"></span></div></div>
+  <div class="cb">
   <label>Conducteur (a avancé les frais)<input id="driver" placeholder="Prénom du conducteur"></label>
   <label class="chk"><input type="checkbox" id="dp"> Le conducteur paie sa part</label>
   <p class="hint adv">⚙ Passager pris en route : touchez « 📍 Pris en route ? » sous son nom.</p>
   <ul class="people" id="people"></ul>
   <form class="add" id="af"><input id="pn" placeholder="Ajouter un passager" autocomplete="off"><button>Ajouter</button></form>
+  </div>
 </section>
 
 <style>
-.ticket{background:var(--card);border-radius:14px;margin-top:14px;border:1px solid var(--line);overflow:hidden}
+.ticket{background:var(--card);border-radius:14px;margin-top:26px;border:1px solid var(--line);overflow:hidden}
 .ticket .top{background:var(--acc);color:#1a1a1a;padding:14px 16px;display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
 .ticket .top b{font:700 clamp(34px,9vw,48px)/1 "Barlow Condensed",sans-serif}
 .legs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
@@ -193,41 +217,7 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
 .ticket.vide .legs,.ticket.vide .acts{display:none}
 </style>
 <style>
-details.card summary{font:700 22px "Barlow Condensed",sans-serif;cursor:pointer;min-height:32px}
-details.card p{margin:10px 0}
-details.card a{color:var(--blue);font-weight:600}
-details.card h3.sub{margin:14px 0 6px}
-.steps{padding-left:20px;margin:8px 0}.steps li{margin:6px 0}
-#inst{background:var(--blue);color:#fff;margin:4px 0}
-.hint{font-size:13px;color:var(--mute);margin-top:4px}
-.hint a{color:var(--blue)}
-.dflt{display:block;color:#b45309}.dflt[hidden]{display:none}
-</style>
-<details class="card" id="aide">
-  <summary>Aide</summary>
-  <h3 class="sub">Installer l'application</h3>
-  <button type="button" id="inst" hidden>Installer Covoit Club</button>
-  <ol class="steps">
-    <li><b>Android (Chrome) :</b> menu ⋮ en haut à droite → <i>Installer l'application</i> (ou <i>Ajouter à l'écran d'accueil</i>) → <i>Installer</i>.</li>
-    <li><b>Android (Firefox) :</b> menu ⋮ → <i>Ajouter à l'écran d'accueil</i> (ou <i>Installer</i>) → <i>Ajouter</i>.</li>
-    <li><b>Android (Samsung Internet) :</b> menu ≡ → <i>Ajouter la page à</i> → <i>Écran d'accueil</i>.</li>
-    <li><b>iPhone (Safari, Chrome ou Firefox) :</b> bouton Partager (carré avec flèche, parfois dans le menu) → <i>Sur l'écran d'accueil</i> → <i>Ajouter</i>.</li>
-    <li><b>Ordinateur (Chrome, Edge) :</b> icône d'installation à droite de la barre d'adresse.</li>
-  </ol>
-  <p class="hint">L'icône apparaît ensuite avec vos autres applis. Les données (passagers, réglages) restent sur l'appareil. L'app se met à jour toute seule au lancement suivant une modification.</p>
-  <h3 class="sub">Utilisation</h3>
-  <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
-  <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
-  <p><b>Nouveau trajet</b> (en haut) efface le trajet, les péages et la liste des passagers ; les réglages du véhicule sont gardés.</p>
-  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), évitement des autoroutes, point de montée / descente de chaque passager pris en route. Chaque tronçon est partagé entre les personnes présentes.</p>
-  <p><b>Péages en mode avancé :</b> sous chaque ligne du trajet, touchez « ＋ Ticket de péage », saisissez le montant et choisissez entre quels arrêts il a été payé : seules les personnes présentes le partagent. Si quelqu'un monte sur une aire, au milieu d'un ticket, coupez ce ticket en deux montants. En repassant en mode simple, vous retrouvez le total.</p>
-  <p><b>Étapes :</b> touchez « ＋ Étape » puis la carte pour indiquer par où vous êtes passés, dans l'ordre du trajet ; l'itinéraire et la distance sont recalculés. Touchez une étape pour la retirer, ou faites-la glisser.</p>
-  <p><b>Barème :</b> mode de calcul au tarif kilométrique du club (0,34 €/km par véhicule, péages en plus), partagé entre tous les participants, conducteur compris.</p>
-  <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
-</details>
-
-<style>
-#metro{scroll-margin-top:10px;--la:light-dark(#1d4fa3,#3f78d8);--lr:light-dark(#d23b2f,#d4554a)}
+#metro{--la:light-dark(#1d4fa3,#3f78d8);--lr:light-dark(#d23b2f,#d4554a)}
 .ml{--l:var(--la);margin-top:14px}.ml[data-d=r]{--l:var(--lr);border-top:1px solid var(--line);padding-top:16px}
 .mh{display:flex;align-items:center;gap:10px}
 .mh b{display:block;font-size:17px;line-height:1.25}.mh small{color:var(--mute);font-size:14px}
@@ -248,11 +238,19 @@ details.card h3.sub{margin:14px 0 6px}
 #tke{color:light-dark(#9b1c13,#ffb4ab);font-size:14px;margin:4px 0 0}
 #tk .acts{padding:12px 0 0}#tk .danger{color:light-dark(#b3261e,#ffb4ab)}
 </style>
-<section class="card adv" id="metro">
-  <h2>⚙ Ligne du trajet et péages</h2>
-  <p class="hint">Chaque ticket est partagé entre les personnes présentes sur son tronçon. Touchez un ticket pour le modifier, ou faites-le glisser ailleurs.</p>
+<section class="card chap" id="c4">
+  <div class="ch"><div><i aria-hidden="true">4</i><h2>Péages</h2><span id="s4"></span></div></div>
+  <div class="cb">
+  <div class="grid nadv">
+    <label class="unit">Péage aller<input id="pa" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+    <label class="unit">Péage retour<input id="pr" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+  </div>
+  <div class="adv" id="metro">
+  <p class="hint">⚙ Chaque ticket est partagé entre les personnes présentes sur son tronçon. Touchez un ticket pour le modifier, ou faites-le glisser ailleurs.</p>
   <div class="ml" data-d="a"><div class="mh"><span class="mb" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9h11M9.5 4.5 14 9l-4.5 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b id="mda"></b><small id="mia"></small></div></div><div class="ms" id="msa"></div><button type="button" class="mp" data-d="a">＋ Ticket de péage aller</button></div>
   <div class="ml" data-d="r"><div class="mh"><span class="mb" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M15 9H4M8.5 4.5 4 9l4.5 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b id="mdr"></b><small id="mir"></small></div></div><div class="ms" id="msr"></div><button type="button" class="mp" data-d="r">＋ Ticket de péage retour</button></div>
+  </div>
+  </div>
 </section>
 <dialog id="tk" aria-labelledby="tkt"><form id="tkf" novalidate>
   <h2 id="tkt"></h2>
@@ -271,6 +269,58 @@ details.card h3.sub{margin:14px 0 6px}
   <div id="toast"></div>
 </section>
 </main>
+<style>
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.hint a{color:var(--link)}
+.dflt{display:block;color:#b45309}.dflt[hidden]{display:none}
+html:has(dialog[open]){overflow:hidden}
+#aide{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;height:88dvh;max-height:none;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink);overflow:hidden}
+#aide[open]{display:flex;flex-direction:column}#aide::backdrop{background:#0009}
+@media(min-width:660px){#aide{margin:auto;height:auto;max-height:86dvh;border-radius:18px}}
+.ah{display:flex;align-items:center;justify-content:space-between;background:var(--blue);color:#fff;padding:8px 8px 8px 18px;flex:none}
+.ah h2{margin:0;font-size:24px}#aideX{background:transparent;color:#fff;font-size:30px;line-height:1;width:44px;padding:0}
+.ab{overflow-y:auto;overscroll-behavior:contain;padding:14px 18px calc(24px + env(safe-area-inset-bottom))}
+.ab h3{display:flex;align-items:center;gap:8px;font:700 21px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+.ab h3 i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-style:normal;font-size:17px}
+.ab p{margin:8px 0}.ab a{color:var(--link);font-weight:600}
+.steps{padding-left:20px;margin:8px 0}.steps li{margin:6px 0}
+#inst{background:var(--blue);color:#fff;margin:4px 0}
+</style>
+<dialog id="aide" aria-labelledby="aideT">
+  <div class="ah"><h2 id="aideT">Aide</h2><button type="button" id="aideX" aria-label="Fermer l'aide">×</button></div>
+  <div class="ab">
+  <p>Remplissez les chapitres dans l'ordre, puis partagez le total. <b>Chaque trajet est partagé entre les personnes présentes</b>, conducteur compris si la case est cochée.</p>
+  <p><b>Mode avancé :</b> l'interrupteur en haut de page ajoute les options marquées ⚙. <a href="#aideI" id="aideL">Installer l'application</a></p>
+  <h3><i>1</i>Trajet</h3>
+  <p><b>Départ et arrivée :</b> touchez la carte ou cherchez un lieu. La distance est calculée, vous pouvez la corriger.</p>
+  <p><b>Étapes :</b> touchez « ＋ Étape » puis la carte pour indiquer par où vous êtes passés, dans l'ordre. Touchez une étape pour la retirer, ou faites-la glisser.</p>
+  <p><b>⚙ Retour différent :</b> onglet Retour, puis décochez « Retour par le même trajet ». Par défaut, le retour est l'aller inversé.</p>
+  <p><b>⚙ Éviter les autoroutes :</b> service de l'IGN, en France uniquement.</p>
+  <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
+  <h3><i>2</i>Véhicule</h3>
+  <p><b>Calcul :</b> distance × consommation / 100 × prix. Les prix à la pompe sont sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
+  <p><b>Électrique :</b> les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché).</p>
+  <p><b>Barème :</b> tarif kilométrique du club (0,34 €/km par véhicule), à la place de la consommation. Les péages s'ajoutent.</p>
+  <h3><i>3</i>Équipage</h3>
+  <p><b>Aller, Retour :</b> cochez les trajets faits par chaque passager.</p>
+  <p><b>⚙ Pris en route :</b> placez sur la carte l'endroit où un passager monte à l'aller et descend au retour. Il ne paie que les tronçons où il est dans la voiture.</p>
+  <h3><i>4</i>Péages</h3>
+  <p><b>Mode simple :</b> le total de l'aller et celui du retour, partagés entre les présents.</p>
+  <p><b>⚙ Mode avancé :</b> touchez « ＋ Ticket de péage », saisissez le montant et choisissez entre quels arrêts il a été payé : seules les personnes présentes le partagent. Si quelqu'un monte sur une aire, au milieu d'un ticket, coupez ce ticket en deux montants. En mode simple, vous retrouvez le total.</p>
+  <h3>Recommencer</h3>
+  <p><b>Nouveau trajet</b> (en haut) efface le trajet, les péages et la liste des passagers. Les réglages du véhicule sont gardés.</p>
+  <h3 id="aideI">Installer l'application</h3>
+  <button type="button" id="inst" hidden>Installer Covoit Club</button>
+  <ol class="steps">
+    <li><b>Android (Chrome) :</b> menu ⋮ en haut à droite → <i>Installer l'application</i> (ou <i>Ajouter à l'écran d'accueil</i>) → <i>Installer</i>.</li>
+    <li><b>Android (Firefox) :</b> menu ⋮ → <i>Ajouter à l'écran d'accueil</i> (ou <i>Installer</i>) → <i>Ajouter</i>.</li>
+    <li><b>Android (Samsung Internet) :</b> menu ≡ → <i>Ajouter la page à</i> → <i>Écran d'accueil</i>.</li>
+    <li><b>iPhone (Safari, Chrome ou Firefox) :</b> bouton Partager (carré avec flèche, parfois dans le menu) → <i>Sur l'écran d'accueil</i> → <i>Ajouter</i>.</li>
+    <li><b>Ordinateur (Chrome, Edge) :</b> icône d'installation à droite de la barre d'adresse.</li>
+  </ol>
+  <p class="hint">L'icône apparaît ensuite avec vos autres applis. Les données (passagers, réglages) restent sur l'appareil. L'app se met à jour toute seule au lancement suivant une modification.</p>
+  </div>
+</dialog>
 <style>
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--blue);color:#fff;padding:8px max(14px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0003}
 #bar .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
@@ -339,14 +389,16 @@ function drawMarkers(){
   markers.forEach(m=>map.removeLayer(m));markers=[];
   const g=cur(),lk=lockR();
   const add=(p,ic,drag,click)=>{const m=L.marker(p,{icon:ic,draggable:!lk,opacity:lk?.55:1}).addTo(map);
-    if(!lk){m.on('dragend',e=>drag(e.target.getLatLng()));if(click)m.on('click',click)}markers.push(m)};
+    if(!lk)m.on('dragend',e=>drag(e.target.getLatLng()));
+    m.on('click',()=>{if(pick)placePick([...p]);else if(click&&!lk)click()});markers.push(m)};
   if(g.a) add(g.a,pin('#1d4fa3','<span class="dot"></span>'),ll=>setPt('a',ll));
   if(g.b) add(g.b,FLAG,ll=>setPt('b',ll));
   (g.via||[]).forEach((p,i)=>add(p,pin('#5b6576',i+1),ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
   if(S.adv) S.people.forEach(p=>{
     const k=edR()?'dn':'up';if(!p[k]||!(edR()?p.re:p.al))return;
     const m=L.marker(p[k],{icon:pin(col(p),esc(ini(p.n))),draggable:true,title:p.n}).addTo(map)
-      .on('dragend',e=>{const ll=e.target.getLatLng();p[k]=[ll.lat,ll.lng];delete p[k+'n'];renderPeople();calc();nameP(p,k)});
+      .on('dragend',e=>{const ll=e.target.getLatLng();p[k]=[ll.lat,ll.lng];delete p[k+'n'];renderPeople();calc();nameP(p,k)})
+      .on('click',()=>{if(pick)placePick([...p[k]])});
     markers.push(m);
   });
   $('an').textContent=g.an||(g.a?'Point choisi':'Touchez la carte');$('bn').textContent=g.bn||(g.b?'Point choisi':'—');
@@ -381,12 +433,14 @@ const tog=m=>()=>{if(lockR()&&m){locked();return}pick=null;renderPeople();setMod
   msg(S.mode==='a'?'Touchez la carte pour placer le départ.':S.mode==='b'?'Touchez la carte pour placer l\'arrivée.':S.mode==='v'?'Touchez la carte pour ajouter une étape.':'')};
 $('mA').onclick=tog('a');$('mB').onclick=tog('b');$('mV').onclick=tog('v');
 const locked=()=>{if(lockR()){msg('Le retour suit l\'aller : décochez « Retour par le même trajet » pour le tracer.');return true}return false};
+function placePick(ll){
+  const p=S.people[pick.i],k=pick.k;p[k]=ll;delete p[k+'n'];
+  let t=`${p.n} : ${k==='up'?'montée à l\'aller':'descente au retour'} placée.`;
+  if(k==='up'&&p.re&&!p.dn){p.dn=ll;t+=' Descente au retour mise au même endroit (modifiable).'}
+  pick=null;drawMarkers();renderPeople();calc();msg(t);nameP(p,k);
+}
 map.on('click',e=>{
-  if(pick){const p=S.people[pick.i],ll=[e.latlng.lat,e.latlng.lng];p[pick.k]=ll;
-    let t=`${p.n} : ${pick.k==='up'?'montée à l\'aller':'descente au retour'} placée.`;
-    const pk=pick.k;delete p[pk+'n'];
-    if(pick.k==='up'&&p.re&&!p.dn){p.dn=ll;t+=' Descente au retour mise au même endroit (modifiable).'}
-    pick=null;drawMarkers();renderPeople();calc();msg(t);nameP(p,pk);return}
+  if(pick){placePick([e.latlng.lat,e.latlng.lng]);return}
   if(locked())return;
   const g=cur(),ll=[e.latlng.lat,e.latlng.lng];
   if(!S.mode){msg('Pour modifier le trajet, touchez d\'abord Départ, Arrivée ou Étape, ou faites glisser un marqueur.');return}
@@ -448,7 +502,7 @@ async function routeLeg(L,keep,fit){
     if(!(keep&&num(S[f]))){S[f]=km;$(f).value=km}
     geo[L]=rt.geometry;drawLines(fit!==false);renderPeople();
     const h=Math.floor(rt.duration/3600),m=Math.round(rt.duration%3600/60);
-    if(L===(edR()&&sepR()?'r':'a')) msg(`Itinéraire ${r?'retour':'aller'} : ${String(S[f]).replace('.',',')} km, environ ${h?h+' h ':''}${m} min${note} → « Distance ${r?'retour':'aller'} ».`);
+    if(L===(edR()&&sepR()?'r':'a')) msg(`Itinéraire ${r?'retour':'aller'} : ${String(S[f]).replace('.',',')} km, environ ${h?h+' h ':''}${m} min${note} → «\u00a0Distance ${r?'retour':'aller'}\u00a0».`);
   }catch(e){msg('Itinéraire indisponible (hors ligne ?) : saisissez la distance à la main.')}
   calc();
 }
@@ -618,6 +672,12 @@ function calc(){
     `⬅️ Retour : ${eur(cr)} (${lbl} ${eur(fR)}${el&&num(S.rr)?` dont borne ${eur(num(S.rr))}`:''} + ${tkTxt(M.r)})${nr?`, ${partR?'':'soit '}${shareTxt(sr,nr,partR)}`:''}\n`+
     `Total : ${eur(ca+cr)}\n\nÀ rembourser à ${drv} :\n`+
     rows.map(r=>`• ${r.n} : ${eur(r.v)}${r.t==='aller + retour'?'':' ('+r.t+(r.x?', '+r.x:'')+')'}`).join('\n');
+  // Résumé à droite de chaque bandeau, ou « à compléter »
+  const st=(n,t)=>{$('s'+n).textContent=t||'à compléter';$('s'+n).classList.toggle('todo',!t)},np=S.people.length;
+  st(1,d?(dR!==d?`${fr(d)} + ${fr(dR)} km`:`${fr(d)} km × 2`):'');
+  st(2,el?(num(S.consoE)&&num(S.prixE)?`${fr(num(S.consoE))} kWh/100 · ${eur(num(S.prixE))}/kWh`:''):E==='ik'?`${eur(num(S.ik))}/km`:num(S.conso)&&num(S.prix)?`${fr(num(S.conso))} L/100 · ${eur(num(S.prix))}/L`:'');
+  st(3,np?`${np} passager${np>1?'s':''}`:'');
+  st(4,num(S.pa)+num(S.pr)?eur(num(S.pa)+num(S.pr)):'aucun');
   drawMetro(M);
   save();
 }
@@ -745,7 +805,10 @@ function maybeBan(){let u=false;try{u=localStorage.getItem('used')==='1'}catch(e
   if(!standalone&&!banOff&&u&&/Android|iPhone|iPad|iPod/.test(ua)){$('banT').textContent='📲 Installer l\'appli : '+howTo;$('ban').hidden=false}}
 maybeBan();
 $('banX').onclick=()=>{$('ban').hidden=true;try{localStorage.setItem('ban-off','1')}catch(e){}};
-$('banT').onclick=()=>{$('aide').open=true;$('aide').scrollIntoView({behavior:'smooth'})};
+const openAide=id=>{$('aide').showModal();document.querySelector('.ab').scrollTop=0;if(id)$(id).scrollIntoView()};
+$('banT').onclick=()=>openAide('aideI');$('helpB').onclick=()=>openAide();
+$('aideX').onclick=()=>$('aide').close();$('aide').onclick=e=>{if(e.target===$('aide'))$('aide').close()};
+$('aideL').onclick=e=>{e.preventDefault();$('aideI').scrollIntoView({behavior:'smooth'})};
 $('banI').onclick=()=>$('inst').onclick();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').hidden=false;$('banI').hidden=false});
 $('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice.catch(()=>{});dip=null;$('inst').hidden=true;$('banI').hidden=true};
