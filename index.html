@@ -137,8 +137,9 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
     <label class="unit el">Recharge retour<input id="rr" type="number" inputmode="decimal" min="0" step="0.01"><i>€</i></label>
     <label class="unit el">Énergie retour<input id="rrk" type="number" inputmode="decimal" min="0" step="0.1"><i>kWh</i></label>
     <p class="hint full el">Montant et kWh figurent dans l'appli ou sur le reçu de la borne. Ces kWh sont retirés de l'estimation au tarif domicile.</p>
-    <label class="unit">Péage aller<input id="pa" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
-    <label class="unit">Péage retour<input id="pr" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+    <p class="hint full adv">⚙ Péages : ajoutez vos tickets sur la <a href="#metro">ligne du trajet</a>, plus bas.</p>
+    <label class="unit nadv">Péage aller<input id="pa" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
+    <label class="unit nadv">Péage retour<input id="pr" placeholder="0" type="number" inputmode="decimal" min="0" step="0.1"><i>€</i></label>
   </div>
 </section>
 
@@ -154,9 +155,11 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
 .chk input{width:22px;height:22px;min-height:0}
 .empty{color:var(--mute);font-size:15px;padding:8px 0}
 .kms{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
-.kms .pt{flex:1 1 140px;background:transparent;border:1.5px dashed var(--line);color:var(--ink);font-weight:500;font-size:14px;min-height:40px}
-.kms .pt.on{border-style:solid;border-color:#b45309;color:#b45309}
-.kms .pt.wait{background:#b45309;color:#fff;border-color:#b45309}
+.pp{flex:1 1 140px;display:flex}.pp.on{flex-basis:230px}
+.kms .pt{flex:1;background:transparent;border:1.5px dashed var(--line);color:var(--ink);font-weight:500;font-size:14px;min-height:40px}
+.kms .pt.on{border-style:solid;border-color:var(--c)}
+.kms .pt.wait{background:var(--c);color:#fff;border-color:var(--c)}
+.bul{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font:600 12px/1 Barlow,sans-serif;margin-right:6px}
 .kms .ptx{background:transparent;color:var(--mute);min-height:40px;padding:0 8px}
 .kms .ptog{background:transparent;color:var(--blue);font-weight:500;font-size:14px;padding:0 4px;min-height:36px}
 </style>
@@ -180,7 +183,7 @@ body:not([data-e=th]) .th,body:not([data-e=el]) .el,body:not([data-e=ik]) .ik,bo
 .owe{list-style:none;margin:0;padding:6px 16px 4px}
 .owe li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:18px}
 .owe li em{font-style:normal;color:var(--mute);font-size:14px;display:block}
-.owe li b{font:700 24px "Barlow Condensed",sans-serif;white-space:nowrap}
+.owe li b{flex:none;font:700 24px "Barlow Condensed",sans-serif;white-space:nowrap}
 .owe li.me b{color:var(--mute)}
 .acts{display:flex;gap:8px;padding:12px 16px 16px;flex-wrap:wrap}
 .acts button{flex:1;background:var(--blue);color:#fff}
@@ -216,11 +219,48 @@ details.card h3.sub{margin:14px 0 6px}
   <p><b>Prix du carburant :</b> consultez les prix à la pompe près de chez vous sur <a href="https://www.prix-carburants.gouv.fr/" target="_blank" rel="noopener">prix-carburants.gouv.fr</a>.</p>
   <p><b>Calcul :</b> coût d'un trajet = distance × consommation / 100 × prix + péage. En électrique, les kWh payés à une borne en route sont comptés à leur prix réel, le reste au tarif domicile (+10 % de pertes si coché). Chaque trajet est partagé entre les personnes présentes, conducteur compris si la case est cochée.</p>
   <p><b>Nouveau trajet</b> (en haut) efface le trajet, les péages et la liste des passagers ; les réglages du véhicule sont gardés.</p>
-  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), évitement des autoroutes, point de montée / descente de chaque passager pris en route (chaque tronçon est partagé entre les présents ; péages répartis au km).</p>
+  <p><b>Mode avancé</b> (interrupteur ⚙ ; les options avancées portent le symbole ⚙) : onglets Aller / Retour pour tracer un retour différent (par défaut, le retour est l'aller inversé), évitement des autoroutes, point de montée / descente de chaque passager pris en route. Chaque tronçon est partagé entre les personnes présentes.</p>
+  <p><b>Péages en mode avancé :</b> sous chaque ligne du trajet, touchez « ＋ Ticket de péage », saisissez le montant et choisissez entre quels arrêts il a été payé : seules les personnes présentes le partagent. Si quelqu'un monte sur une aire, au milieu d'un ticket, coupez ce ticket en deux montants. En repassant en mode simple, vous retrouvez le total.</p>
   <p><b>Étapes :</b> touchez « ＋ Étape » puis la carte pour indiquer par où vous êtes passés, dans l'ordre du trajet ; l'itinéraire et la distance sont recalculés. Touchez une étape pour la retirer, ou faites-la glisser.</p>
   <p><b>Barème :</b> mode de calcul au tarif kilométrique du club (0,34 €/km par véhicule, péages en plus), partagé entre tous les participants, conducteur compris.</p>
   <p><b>Fond de carte :</b> Plan IGN v2, Scan 25 IGN ou OpenStreetMap, avec le bouton en bas à gauche de la carte.</p>
 </details>
+
+<style>
+#metro{scroll-margin-top:10px;--la:light-dark(#1d4fa3,#3f78d8);--lr:light-dark(#d23b2f,#d4554a)}
+.ml{--l:var(--la);margin-top:14px}.ml[data-d=r]{--l:var(--lr);border-top:1px solid var(--line);padding-top:16px}
+.mh{display:flex;align-items:center;gap:10px}
+.mh b{display:block;font-size:17px;line-height:1.25}.mh small{color:var(--mute);font-size:14px}
+.mb{width:32px;height:32px;border-radius:50%;background:var(--l);color:#fff;display:grid;place-items:center;flex:none}
+.ms{overflow-x:auto;margin:6px -8px 0}.ms svg{display:block;font-family:Barlow,sans-serif;user-select:none;-webkit-user-select:none}
+.ms text{fill:var(--ink)}
+.ms .ko{paint-order:stroke;stroke:var(--card);stroke-width:7px;stroke-linejoin:round}
+.toll{cursor:grab;touch-action:pan-y}.toll:focus{outline:none}.toll:focus-visible .pap{stroke:#b45309;stroke-width:2.5}
+.toll.drag{cursor:grabbing}.ms .amt{fill:#222;font:700 15px "Barlow Condensed",sans-serif}
+.mp{background:transparent;border:1.5px dashed var(--line);color:var(--ink);font-weight:500;font-size:15px;margin-top:8px}
+#tk{border:0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink)}
+#tk::backdrop{background:#0009}
+@media(min-width:600px){#tk{margin:auto;border-radius:18px}}
+#tk fieldset{border:0;padding:0;margin:14px 0 0}#tk legend{font-size:14px;color:var(--mute);padding:0}
+.seglab{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:6px;color:var(--ink);font-size:16px;font-weight:600}
+.seglab input{width:20px;height:20px;min-height:0;margin:0}.seglab small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.seglab:has(:checked){border-color:var(--blue);background:light-dark(#eef4fd,#1c2f54)}
+#tke{color:light-dark(#9b1c13,#ffb4ab);font-size:14px;margin:4px 0 0}
+#tk .acts{padding:12px 0 0}#tk .danger{color:light-dark(#b3261e,#ffb4ab)}
+</style>
+<section class="card adv" id="metro">
+  <h2>⚙ Ligne du trajet et péages</h2>
+  <p class="hint">Chaque ticket est partagé entre les personnes présentes sur son tronçon. Touchez un ticket pour le modifier, ou faites-le glisser ailleurs.</p>
+  <div class="ml" data-d="a"><div class="mh"><span class="mb" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9h11M9.5 4.5 14 9l-4.5 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b id="mda"></b><small id="mia"></small></div></div><div class="ms" id="msa"></div><button type="button" class="mp" data-d="a">＋ Ticket de péage aller</button></div>
+  <div class="ml" data-d="r"><div class="mh"><span class="mb" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M15 9H4M8.5 4.5 4 9l4.5 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b id="mdr"></b><small id="mir"></small></div></div><div class="ms" id="msr"></div><button type="button" class="mp" data-d="r">＋ Ticket de péage retour</button></div>
+</section>
+<dialog id="tk" aria-labelledby="tkt"><form id="tkf" novalidate>
+  <h2 id="tkt"></h2>
+  <label class="unit">Montant du ticket<input id="tkv" type="number" inputmode="decimal" min="0" step="0.01"><i>€</i></label>
+  <p id="tke" aria-live="polite"></p>
+  <fieldset id="tks"></fieldset>
+  <div class="acts"><button type="submit">Enregistrer</button><button type="button" class="ghost" id="tkc">Annuler</button><button type="button" class="ghost danger" id="tkd">Supprimer</button></div>
+</form></dialog>
 
 <section class="ticket" id="ticket" aria-live="polite">
   <div class="top"><div>Total des frais<br><span id="sub" style="font-size:14px"></span></div><b id="total">0,00 €</b></div>
@@ -247,12 +287,26 @@ const $ = id => document.getElementById(id);
 const eur = v => v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='covoit-club-v1';
-const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:'',pr:'',touched:{},energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:0.34,via:[],noMw:false,leg:'a',rLinked:true,R:{a:null,b:null,via:[],an:'',bn:''},driver:'',dp:true,people:[],mode:'a'};
+const def={a:null,b:null,an:'',bn:'',dist:'',conso:7,prix:1.8,pa:'',pr:'',touched:{},energie:'th',consoE:18,prixE:0.25,pertes:true,ra:'',rak:'',rr:'',rrk:'',adv:false,distR:'',ik:0.34,via:[],noMw:false,leg:'a',rLinked:true,R:{a:null,b:null,via:[],an:'',bn:''},driver:'',dp:true,people:[],tolls:[],mode:'a'};
 let S;
 try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S={...def}}
 if(S.ik===''||S.ik==null)S.ik=0.34;if(S.pa===0)S.pa='';if(S.pr===0)S.pr='';S.touched=S.touched||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0};
+
+const sum=a=>Math.round(a.reduce((t,x)=>t+num(x.v),0)*100)/100;
+/* Péages : S.pa / S.pr = totaux (mode simple) ; S.tolls = tickets {d:'a'|'r', v:montant, t:position 0→1, null = tronçon le plus rempli} */
+const legF={a:'pa',r:'pr'};
+function syncTolls(){   // totaux → tickets, si le total a changé en mode simple
+  for(const d in legF){const T=S.tolls.filter(t=>t.d===d),v=num(S[legF[d]]);
+    if(Math.abs(sum(T)-v)>0.005) S.tolls=S.tolls.filter(t=>t.d!==d).concat(v?[{d,v,t:null}]:[])}
+}
+function tollTotals(){for(const d in legF){const v=sum(S.tolls.filter(t=>t.d===d))||'';S[legF[d]]=v;$(legF[d]).value=v}}
+/* Une couleur par passager (carte, liste, ligne du trajet) */
+const PAL=['#178a65','#d2552b','#7469d6','#c9487a','#a8690f','#547f1d','#0d86a8','#8b5e3c'];
+function col(p){if(p.c==null){const u=S.people.map(q=>q.c);let i=PAL.findIndex((_,k)=>!u.includes(k));p.c=i<0?S.people.indexOf(p)%PAL.length:i}return PAL[p.c]}
+const ini=n=>(n.trim()[0]||'?').toUpperCase();
+if(S.adv)syncTolls();
 
 /* ---- Carte ---- */
 const map=L.map('map',{zoomControl:false}).setView([44.6,5.6],8);
@@ -291,8 +345,8 @@ function drawMarkers(){
   (g.via||[]).forEach((p,i)=>add(p,pin('#5b6576',i+1),ll=>{g.via[i]=[ll.lat,ll.lng];route()},()=>{g.via.splice(i,1);drawMarkers();route()}));
   if(S.adv) S.people.forEach(p=>{
     const k=edR()?'dn':'up';if(!p[k]||!(edR()?p.re:p.al))return;
-    const m=L.marker(p[k],{icon:pin('#b45309',esc((p.n[0]||'?').toUpperCase())),draggable:true,title:p.n}).addTo(map)
-      .on('dragend',e=>{const ll=e.target.getLatLng();p[k]=[ll.lat,ll.lng];renderPeople();calc()});
+    const m=L.marker(p[k],{icon:pin(col(p),esc(ini(p.n))),draggable:true,title:p.n}).addTo(map)
+      .on('dragend',e=>{const ll=e.target.getLatLng();p[k]=[ll.lat,ll.lng];delete p[k+'n'];renderPeople();calc();nameP(p,k)});
     markers.push(m);
   });
   $('an').textContent=g.an||(g.a?'Point choisi':'Touchez la carte');$('bn').textContent=g.bn||(g.b?'Point choisi':'—');
@@ -330,8 +384,9 @@ const locked=()=>{if(lockR()){msg('Le retour suit l\'aller : décochez « Retour
 map.on('click',e=>{
   if(pick){const p=S.people[pick.i],ll=[e.latlng.lat,e.latlng.lng];p[pick.k]=ll;
     let t=`${p.n} : ${pick.k==='up'?'montée à l\'aller':'descente au retour'} placée.`;
+    const pk=pick.k;delete p[pk+'n'];
     if(pick.k==='up'&&p.re&&!p.dn){p.dn=ll;t+=' Descente au retour mise au même endroit (modifiable).'}
-    pick=null;drawMarkers();renderPeople();calc();msg(t);return}
+    pick=null;drawMarkers();renderPeople();calc();msg(t);nameP(p,pk);return}
   if(locked())return;
   const g=cur(),ll=[e.latlng.lat,e.latlng.lng];
   if(!S.mode){msg('Pour modifier le trajet, touchez d\'abord Départ, Arrivée ou Étape, ou faites glisser un marqueur.');return}
@@ -345,13 +400,34 @@ $('geo').onclick=()=>{
   navigator.geolocation.getCurrentPosition(p=>{setPt('a',[p.coords.latitude,p.coords.longitude]);setMode(nextMode());map.setView(cur().a,11)},
     ()=>msg('Position refusée ou introuvable'),{enableHighAccuracy:true,timeout:10000});
 };
-async function named(k,g){
+async function placeName(ll){
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${g[k][0]}&lon=${g[k][1]}`);
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${ll[0]}&lon=${ll[1]}`);
     const j=await r.json(),a=j.address||{};
-    g[k+'n']=a.village||a.town||a.city||a.hamlet||a.municipality||j.name||(j.display_name||'').split(',')[0]||'Point choisi';
-  }catch(e){g[k+'n']=g[k].map(v=>v.toFixed(3)).join(', ')}
+    return a.village||a.town||a.city||a.hamlet||a.municipality||j.name||(j.display_name||'').split(',')[0]||null;
+  }catch(e){return null}
+}
+async function named(k,g){
+  g[k+'n']=await placeName(g[k])||g[k].map(v=>v.toFixed(3)).join(', ');
   drawMarkers();save();calc();
+}
+async function nameP(p,k){   // nom du lieu de montée / descente, repris à l'identique si c'est le même point
+  const ll=p[k];if(!ll)return;const n=await placeName(ll);if(!n)return;
+  ['up','dn'].forEach(q=>{if(p[q]&&p[q][0]===ll[0]&&p[q][1]===ll[1])p[q+'n']=n});renderPeople();calc();
+}
+async function nameMissing(){
+  for(const p of [...S.people])for(const k of ['up','dn'])if(S.adv&&p[k]&&!p[k+'n']){await nameP(p,k);await new Promise(r=>setTimeout(r,1100))}
+}
+/* Itinéraire sans autoroute : service de l'IGN (France seulement ; hors de France il s'arrête à la frontière, donc on contrôle les extrémités) */
+async function ignRoute(P){
+  const c=encodeURIComponent(JSON.stringify({constraintType:'banned',key:'wayType',operator:'=',value:'autoroute'})),f=p=>`${p[1].toFixed(6)},${p[0].toFixed(6)}`;
+  const via=P.slice(1,-1).map(f).join('|');
+  const r=await fetch(`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&optimization=fastest&start=${f(P[0])}&end=${f(P[P.length-1])}${via?'&intermediates='+encodeURIComponent(via):''}&constraints=${c}&getSteps=false&distanceUnit=meter&timeUnit=second`);
+  if(!r.ok) return null;
+  const j=await r.json(),got=[j.start,...(j.portions||[]).map(x=>x.end)];
+  if(!j.geometry||!(j.distance>0)||got.length!==P.length) return null;
+  const far=got.some((g,i)=>{const [x,y]=String(g).split(',').map(Number);return !(map.distance([y,x],P[i])<3000)});
+  return far?null:{distance:j.distance,duration:j.duration,geometry:{type:'LineString',coordinates:j.geometry.coordinates}};
 }
 /* Calcule l'itinéraire d'un trajet ('a' ou 'r') et ne met à jour QUE sa distance */
 async function routeLeg(L,keep,fit){
@@ -359,14 +435,16 @@ async function routeLeg(L,keep,fit){
   if(!g.a||!g.b){geo[L]=null;drawLines();save();calc();return}
   msg(`Calcul de l'itinéraire ${r?'retour':'aller'}…`);
   try{
-    const pts=[g.a,...(g.via||[]),g.b].map(p=>`${p[1]},${p[0]}`).join(';');
-    const url=`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`;
-    let j,note='';
-    if(S.adv&&S.noMw){try{j=await (await fetch(url+'&exclude=motorway')).json()}catch(x){}
-      if(!j||j.code!=='Ok'){j=null;note=' (évitement des autoroutes indisponible : ajoutez une étape)'}}
-    if(!j) j=await (await fetch(url)).json();
-    if(j.code!=='Ok'||!j.routes.length) throw 0;
-    const rt=j.routes[0],km=Math.round(rt.distance/100)/10,f=r?'distR':'dist';
+    const P=[g.a,...(g.via||[]),g.b];
+    let rt=null,note='';
+    if(S.adv&&S.noMw){try{rt=await ignRoute(P)}catch(x){}
+      note=rt?' (sans autoroute)':' (éviter les autoroutes : impossible ici, itinéraire normal affiché ; ajoutez une étape)'}
+    if(!rt){
+      const j=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${P.map(p=>`${p[1]},${p[0]}`).join(';')}?overview=full&geometries=geojson`)).json();
+      if(j.code!=='Ok'||!j.routes.length) throw 0;
+      rt=j.routes[0];
+    }
+    const km=Math.round(rt.distance/100)/10,f=r?'distR':'dist';
     if(!(keep&&num(S[f]))){S[f]=km;$(f).value=km}
     geo[L]=rt.geometry;drawLines(fit!==false);renderPeople();
     const h=Math.floor(rt.duration/3600),m=Math.round(rt.duration%3600/60);
@@ -416,7 +494,7 @@ dflt();
 const setE=e=>{S.energie=e;document.body.dataset.e=e;
   $('eTh').setAttribute('aria-pressed',e==='th');$('eEl').setAttribute('aria-pressed',e==='el');$('eIk').setAttribute('aria-pressed',e==='ik');calc()};
 $('eTh').onclick=()=>setE('th');$('eEl').onclick=()=>setE('el');$('eIk').onclick=()=>setE('ik');
-const setAdv=v=>{S.adv=v;document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-checked',v);$('advS').textContent=v?'activé':'désactivé';
+const setAdv=v=>{S.adv=v;if(v){syncTolls();nameMissing()}document.body.classList.toggle('adv',v);$('advB').setAttribute('aria-checked',v);$('advS').textContent=v?'activé':'désactivé';
   setLeg(v?S.leg:'a');renderPeople();calc()};
 $('advB').onclick=()=>{setAdv(!S.adv);if(S.a&&S.b&&S.noMw)routeLeg('a',false,false)};
 $('noMw').checked=S.noMw;$('noMw').onchange=()=>{S.noMw=$('noMw').checked;routeLeg('a',false,!edR());if(sepR())routeLeg('r',false,edR())};
@@ -428,8 +506,8 @@ function ptBtn(p,i,k){
   const w=pick&&pick.i===i&&pick.k===k;
   const lab=w?'Touchez la carte…':!p[k]?(up?'📍 Monte où ? (aller)':'📍 Descend où ? (retour)')
     :t==null?(up?'📍 Montée placée':'📍 Descente placée')
-    :(up?`📍 Monte au km ${Math.round(t*D)}`:`📍 Descend au km ${Math.round(t*D)}`);
-  return `<button class="pt${p[k]?' on':''}${w?' wait':''}" data-i="${i}" data-k="${k}">${lab}</button>${p[k]?`<button class="ptx" data-i="${i}" data-k="${k}" aria-label="Retirer ce point">✕</button>`:''}`;
+    :`📍 ${up?'Monte':'Descend'}${p[k+'n']?`\u00a0: ${esc(p[k+'n'])} (km ${Math.round(t*D)})`:` au km ${Math.round(t*D)}`}`;
+  return `<span class="pp${p[k]?' on':''}"><button class="pt${p[k]?' on':''}${w?' wait':''}" style="--c:${col(p)}" data-i="${i}" data-k="${k}">${p[k]&&!w?`<span class="bul">${esc(ini(p.n))}</span>${lab.replace('📍 ','')}`:lab}</button>${p[k]?`<button class="ptx" data-i="${i}" data-k="${k}" aria-label="Retirer ce point">✕</button>`:''}</span>`;
 }
 function renderPeople(){
   $('people').innerHTML=S.people.length?S.people.map((p,i)=>`<li><span class="n">${esc(p.n)}</span>
@@ -447,7 +525,7 @@ $('people').onclick=e=>{
     else{pick={i,k};setLeg(k==='up'?'a':'r');setMode('');msg(`Touchez la carte à l'endroit où ${p.n} ${k==='up'?'monte (aller)':'descend (retour)'}.`);
       document.querySelector('.mapbox').scrollIntoView({behavior:'smooth',block:'center'})}
     renderPeople();return}
-  if(b.classList.contains('ptx')){delete p[k];drawMarkers();renderPeople();calc();return}
+  if(b.classList.contains('ptx')){delete p[k];delete p[k+'n'];drawMarkers();renderPeople();calc();return}
   if(b.classList.contains('del')){S.people.splice(i,1);pick=null} else p[k]=!p[k];
   drawMarkers();renderPeople();calc();
 };
@@ -462,30 +540,49 @@ function showBar(){$('barT').textContent='Total '+(barInfo.t||'');$('barS').text
 try{new IntersectionObserver(es=>{ticketVu=es[0].isIntersecting;showBar()}).observe($('ticket'))}catch(e){}
 $('barGo').onclick=()=>$('ticket').scrollIntoView({behavior:'smooth'});
 $('barShare').onclick=()=>$('share').onclick();
+/* Modèle des deux trajets : arrêts, personnes présentes (s→e, 0 = départ, 1 = arrivée) et tickets par tronçon */
+function model(d,dR){
+  const adv=S.adv,eps=d?Math.min(1,d*.02)/d:.01;   // deux points à moins d'1 km = même arrêt
+  const pa=S.people.filter(p=>p.al).map(p=>({p,u:adv?posA(p.up)??0:0})),pr=S.people.filter(p=>p.re).map(p=>({p,u:adv?1-(posR(p.dn)??1):0}));
+  // u = position sur l'axe de l'aller, pour que les mêmes lieux soient alignés à l'aller et au retour
+  const U=[];[...pa,...pr].map(x=>x.u).filter(u=>u>eps&&u<1-eps).sort((x,y)=>x-y).forEach(u=>{if(!U.length||u-U[U.length-1]>eps)U.push(u)});
+  const snap=u=>u<=eps?0:u>=1-eps?1:U.reduce((m,v)=>v<=u+1e-12?v:m,U[0]);
+  const leg=(id,ps)=>{
+    const r=id==='r',L=ps.map(x=>{const u=snap(x.u);return {p:x.p,s:r?0:u,e:r?1-u:1}});
+    const cuts=[...new Set([0,...L.map(x=>r?x.e:x.s),1])].sort((x,y)=>x-y);
+    const on=k=>L.filter(x=>x.s<=cuts[k]+1e-9&&x.e>=cuts[k+1]-1e-9);
+    let auto=r?0:cuts.length-2;for(let k=0;k<cuts.length-1;k++)if(on(k).length>on(auto).length)auto=k;
+    const seg=t=>{if(t==null)return auto;let k=0;while(k<cuts.length-2&&t>=cuts[k+1]-1e-9)k++;return k};
+    const src=adv?S.tolls.map((t,i)=>({i,d:t.d,v:num(t.v),k:seg(t.t)})).filter(t=>t.d===id&&t.v):num(S[legF[id]])?[{i:-1,v:num(S[legF[id]]),k:auto}]:[];
+    const ends=r&&sepR()?[S.R.an,S.R.bn]:r?[S.bn,S.an]:[S.an,S.bn];
+    const name=k=>k===0?ends[0]||'Départ':k===cuts.length-1?ends[1]||'Arrivée'
+      :(L.map(x=>(r?x.e:x.s)===cuts[k]&&x.p[r?'dnn':'upn']).find(Boolean)||'Arrêt');
+    return {id,r,D:r?dR:d,L,cuts,on,auto,tolls:src,name,n:k=>on(k).length+(S.dp?1:0)||1,part:cuts.length>2};
+  };
+  return {a:leg('a',pa),r:leg('r',pr),U:[0,...U,1]};
+}
+/* Énergie répartie au km, tickets répartis sur leur tronçon, entre les personnes présentes ; sans passager, c'est au conducteur */
+function split(C,G){
+  const pay=new Map(G.L.map(x=>[x.p,0])),out=new Map(G.L.map(x=>[x.p,[]]));let drv=0;
+  const share=(c,k)=>{const on=G.on(k);if(!on.length){drv+=c;return}
+    const n=on.length+(S.dp?1:0);on.forEach(x=>pay.set(x.p,pay.get(x.p)+c/n));if(S.dp)drv+=c/n};
+  for(let k=0;k<G.cuts.length-1;k++) share(C*(G.cuts[k+1]-G.cuts[k]),k);
+  G.tolls.forEach(t=>{share(t.v,t.k);const on=G.on(t.k).map(x=>x.p);G.L.forEach(x=>{if(!on.includes(x.p))out.get(x.p).push(t.v)})});
+  return {pay,out,drv};
+}
 function calc(){
   const adv=S.adv,E=S.energie,el=E==='el',d=num(S.dist),dR=adv&&num(S.distR)?num(S.distR):d;
   const energy=(D,kw,e)=>el?Math.max(0,D*num(S.consoE)/100-num(kw))*num(S.prixE)*(S.pertes?1.1:1)+num(e)
     :E==='ik'?D*num(S.ik):D*num(S.conso)/100*num(S.prix);
   const fA=energy(d,S.rak,S.ra),fR=energy(dR,S.rrk,S.rr);
   const ca=fA+num(S.pa),cr=fR+num(S.pr),lbl={th:'carburant',el:'électricité',ik:'indemnité km'}[E];
-  const pa=S.people.filter(p=>p.al),pr=S.people.filter(p=>p.re);
-  const na=pa.length+(S.dp?1:0),nr=pr.length+(S.dp?1:0);
-  // Intervalle parcouru par chaque passager (0 = départ, 1 = arrivée du trajet)
-  const ivA=p=>{const t=adv?posA(p.up):null;return t==null?[0,1]:[t,1]};
-  const ivR=p=>{const t=adv?posR(p.dn):null;return t==null?[0,1]:[0,t]};
-  // Chaque tronçon est partagé entre les personnes présentes ; un tronçon sans passager reste au conducteur
-  const split=(C,iv)=>{
-    const cut=[...new Set([0,1,...iv.flat()])].sort((x,y)=>x-y),pay=iv.map(()=>0);let drv=0;
-    for(let k=0;k<cut.length-1;k++){const x=cut[k],y=cut[k+1],c=C*(y-x);if(c<=0)continue;
-      const on=iv.map((v,i)=>v[0]<=x+1e-9&&v[1]>=y-1e-9?i:-1).filter(i=>i>=0);
-      if(!on.length){drv+=c;continue}
-      const n=on.length+(S.dp?1:0);on.forEach(i=>pay[i]+=c/n);if(S.dp)drv+=c/n}
-    return {pay,drv};
-  };
-  const IA=pa.map(ivA),IR=pr.map(ivR),XA=split(ca,IA),XR=split(cr,IR);
-  const partA=IA.some(v=>v[0]>0),partR=IR.some(v=>v[1]<1);
+  const M=model(d,dR),XA=split(fA,M.a),XR=split(fR,M.r);
+  const na=M.a.L.length+(S.dp?1:0),nr=M.r.L.length+(S.dp?1:0);
+  const partA=M.a.part,partR=M.r.part;
   const sa=na?ca/na:0,sr=nr?cr/nr:0;
   const fr=v=>v.toLocaleString('fr-FR');
+  // « péage 20,00 € » ou, si quelqu'un est pris en route, le détail par ticket : « péages 12,00 € ÷ 2 + 8,00 € ÷ 3 »
+  const tkTxt=G=>G.part&&G.tolls.length?`péage${G.tolls.length>1?'s':''} ${G.tolls.map(t=>`${eur(t.v)} ÷ ${G.n(t.k)}`).join(' + ')}`:`péage ${eur(num(S[legF[G.id]]))}`;
   const shareTxt=(s,n,part)=>part?'réparti par tronçon':`${eur(s)} × ${n}`;
   const drv=S.driver.trim()||'Conducteur';
   $('total').textContent=eur(ca+cr);
@@ -494,12 +591,13 @@ function calc(){
   $('sr').textContent=nr?shareTxt(sr,nr,partR):'—';
   $('ta').textContent=`Total aller : ${eur(ca)}`;$('tr').textContent=`Total retour : ${eur(cr)}`;
   const rows=S.people.filter(p=>p.al||p.re).map(p=>{
-    const ia=pa.indexOf(p),ir=pr.indexOf(p),v=(ia>=0?XA.pay[ia]:0)+(ir>=0?XR.pay[ir]:0);
-    const a=ia>=0?IA[ia]:null,r=ir>=0?IR[ir]:null;
-    const parts=[a&&(a[0]>0?`aller depuis le km ${Math.round(a[0]*d)}`:'aller'),r&&(r[1]<1?`retour jusqu'au km ${Math.round(r[1]*dR)}`:'retour')].filter(Boolean);
-    return {n:p.n,v,t:parts.length===2?parts.join(' + '):parts[0]+(a&&a[0]>0||r&&r[1]<1?'':' seul')};
+    const v=(XA.pay.get(p)||0)+(XR.pay.get(p)||0),a=M.a.L.find(x=>x.p===p),r=M.r.L.find(x=>x.p===p);
+    const at=(G,t,k)=>{const n=G.name(G.cuts.indexOf(t));return `${n==='Arrêt'?'':n+' '}(km ${Math.round(t*G.D)})`};
+    const parts=[a&&(a.s>0?`aller depuis ${at(M.a,a.s)}`:'aller'),r&&(r.e<1?`retour jusqu'à ${at(M.r,r.e)}`:'retour')].filter(Boolean);
+    const out=[...(XA.out.get(p)||[]),...(XR.out.get(p)||[])];
+    return {n:p.n,v,t:parts.length===2?parts.join(' + '):parts[0]+(a&&a.s>0||r&&r.e<1?'':' seul'),x:out.length?`sans ${out.length>1?'les péages':'le péage'} de ${out.map(eur).join(' et ')}`:''};
   });
-  let html=rows.map(r=>`<li><span>${esc(r.n)}<em>${r.t}</em></span><b>${eur(r.v)}</b></li>`).join('');
+  let html=rows.map(r=>`<li><span>${esc(r.n)}<em>${esc(r.t)}${r.x?`<br>${r.x}`:''}</em></span><b>${eur(r.v)}</b></li>`).join('');
   const dTot=XA.drv+XR.drv;
   if(rows.length&&dTot>0.005) html+=`<li class="me"><span>${esc(drv)}<em>part du conducteur, déjà payée</em></span><b>${eur(dTot)}</b></li>`;
   const vide=!d&&!rows.length;
@@ -516,12 +614,106 @@ function calc(){
     (el?`🔌 ${fr(num(S.consoE))} kWh/100 km à ${eur(num(S.prixE))}/kWh${S.pertes?' (+10 % pertes)':''}\n`
        :E==='ik'?`📏 Barème kilométrique : ${eur(num(S.ik))}/km\n`
        :`⛽ ${fr(num(S.conso))} L/100 km à ${eur(num(S.prix))}/L\n`)+
-    `➡️ Aller : ${eur(ca)} (${lbl} ${eur(fA)}${el&&num(S.ra)?` dont borne ${eur(num(S.ra))}`:''} + péage ${eur(num(S.pa))})${na?`, soit ${shareTxt(sa,na,partA)}`:''}\n`+
-    `⬅️ Retour : ${eur(cr)} (${lbl} ${eur(fR)}${el&&num(S.rr)?` dont borne ${eur(num(S.rr))}`:''} + péage ${eur(num(S.pr))})${nr?`, soit ${shareTxt(sr,nr,partR)}`:''}\n`+
+    `➡️ Aller : ${eur(ca)} (${lbl} ${eur(fA)}${el&&num(S.ra)?` dont borne ${eur(num(S.ra))}`:''} + ${tkTxt(M.a)})${na?`, ${partA?'':'soit '}${shareTxt(sa,na,partA)}`:''}\n`+
+    `⬅️ Retour : ${eur(cr)} (${lbl} ${eur(fR)}${el&&num(S.rr)?` dont borne ${eur(num(S.rr))}`:''} + ${tkTxt(M.r)})${nr?`, ${partR?'':'soit '}${shareTxt(sr,nr,partR)}`:''}\n`+
     `Total : ${eur(ca+cr)}\n\nÀ rembourser à ${drv} :\n`+
-    rows.map(r=>`• ${r.n} : ${eur(r.v)}${r.t==='aller + retour'?'':' ('+r.t+')'}`).join('\n');
+    rows.map(r=>`• ${r.n} : ${eur(r.v)}${r.t==='aller + retour'?'':' ('+r.t+(r.x?', '+r.x:'')+')'}`).join('\n');
+  drawMetro(M);
   save();
 }
+
+/* ---- Ligne du trajet (mode avancé), façon plan de métro ---- */
+let MM=null,lay={},drag=null,dragged=false;
+const mctx=document.createElement('canvas').getContext('2d');
+const tw=(t,f)=>{mctx.font=f||'600 14px Barlow,sans-serif';return mctx.measureText(t).width};
+const fit=(t,w,f)=>{if(tw(t,f)<=w)return t;while(t.length>1&&tw(t+'…',f)>w)t=t.slice(0,-1);return t.replace(/[\s\-']+$/,'')+'…'};
+const amt=v=>(v%1?v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toLocaleString('fr-FR'))+' €';
+const who=(G,k)=>[...(S.dp?[S.driver.trim()||'Conducteur']:[]),...G.on(k).map(x=>x.p.n)];
+function paper(w){let d='M0 0H'+w+'V34';const n=Math.round(w/5.5),z=w/n;for(let i=0;i<n;i++)d+=`L${(w-z*(i+.5)).toFixed(1)} 38L${(w-z*(i+1)).toFixed(1)} 34`;return d+'Z'}
+function drawMetro(M){
+  MM=M;if(!S.adv)return;
+  const box=$('msa'),W=box.clientWidth;if(!W)return;
+  const A=65*Math.PI/180,sin=Math.sin(A),cos=Math.cos(A),AF='700 15px "Barlow Condensed",sans-serif',legs=[M.a,M.r];
+  // Colonnes communes aux deux trajets : un même lieu est à la même place à l'aller et au retour
+  const ux=G=>G.cuts.map(t=>G.r?1-t:t),cols=[];
+  [0,1,...ux(M.a),...ux(M.r)].sort((x,y)=>x-y).forEach(u=>{if(!cols.length||u-cols[cols.length-1]>1e-9)cols.push(u)});
+  const lab=(G,k)=>{const end=k===0||k===G.cuts.length-1,t=fit(G.name(k),96);return {t,end,w:tw(t)+(end?12:2)}};
+  const tks=legs.flatMap(G=>G.tolls),tkW=v=>Math.max(44,tw(amt(v),AF)+12);
+  const left=26,right=Math.ceil(Math.max(30,...legs.map(G=>lab(G,G.r?0:G.cuts.length-1).w*cos+11)));
+  const min=tks.length?39+Math.max(...tks.map(t=>tkW(t.v))):72,gap=Math.max(Math.floor((W-left-right)/(cols.length-1)),min),w=left+gap*(cols.length-1)+right;
+  const X=u=>left+gap*cols.findIndex(c=>Math.abs(c-u)<1e-9);
+  legs.forEach(G=>{
+    const n=G.cuts.length-1,xs=ux(G).map(X),dir=G.r?-1:1,by={},LB=xs.map((_,k)=>lab(G,k));
+    G.tolls.forEach(t=>(by[t.k]=by[t.k]||[]).push(t));
+    const rows=Math.max(0,...Object.values(by).map(a=>a.length));
+    const Y=Math.ceil(Math.max(...LB.map(l=>l.w*sin+24),rows?rows*43+28:0)),B=Y+48;
+    const drvN=(S.driver.trim()||'Conducteur')+(S.driver.trim()?', conducteur':'')+(S.dp?'':' (ne paie pas)');
+    const P=[{n:drvN,i:ini(S.driver)==='?'?'C':ini(S.driver),c:'#5b6576',s:0,e:n},
+      ...G.L.map(x=>({n:x.p.n,i:ini(x.p.n),c:col(x.p),s:G.cuts.indexOf(x.s),e:G.cuts.indexOf(x.e)})).sort((x,y)=>(y.e-y.s)-(x.e-x.s))];
+    const H=B+P.length*27-8,line=`var(--l${G.id})`;
+    let o=`<svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="group" aria-label="${G.r?'Retour':'Aller'}, de ${esc(G.name(0))} à ${esc(G.name(n))}">`;
+    P.forEach((p,i)=>{const k=p.s>0?p.s:p.e<n?p.e:-1;if(k>=0)o+=`<line x1="${xs[k]}" y1="${Y}" x2="${xs[k]}" y2="${B+i*27}" stroke="${p.c}" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/>`});
+    o+=`<line x1="${xs[0]}" y1="${Y}" x2="${xs[n]}" y2="${Y}" stroke="${line}" stroke-width="11" stroke-linecap="round"/><line class="hl" y1="${Y}" y2="${Y}" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" visibility="hidden"/>`;
+    const cx={};
+    for(let k=0;k<n;k++){
+      const l=Math.min(xs[k],xs[k+1]),g=Math.abs(xs[k]-xs[k+1]),m=l+g/2,q=3.5*dir;
+      o+=`<path d="M${m-q} ${Y-3.5}L${m} ${Y}L${m-q} ${Y+3.5}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const T=by[k]||[];if(!T.length)continue;
+      const mw=Math.max(...T.map(t=>tkW(t.v))),c=l+Math.min(Math.max(38+mw/2,g/2),Math.max(38+mw/2,g-mw/2-2));
+      o+=`<text x="${c}" y="${Y-12}" text-anchor="middle" font-size="14" font-weight="600">÷ ${G.n(k)}</text>`;
+      T.forEach((t,r)=>{const tW=tkW(t.v),x=c+r*14,y=Y-66-r*43;cx[t.i]=x;
+        o+=`<g class="toll" role="button" tabindex="0" data-i="${t.i}" aria-label="Ticket de ${eur(t.v)}, entre ${esc(G.name(k))} et ${esc(G.name(k+1))}, partagé à ${G.n(k)}. Modifier"><rect x="${x-tW/2-3}" y="${y-4}" width="${tW+6}" height="46" fill="transparent"/><g transform="translate(${x-tW/2} ${y}) rotate(${t.i%2?2.5:-2.5} ${tW/2} 18)"><path class="pap" d="${paper(tW)}" fill="#fcfcf8" stroke="#8f8f88" stroke-width=".9" stroke-linejoin="round"/><path d="M${tW/2-13} 6h26M${tW/2-8} 10h16" stroke="#b3b3b3" stroke-width="1.6"/><path d="M5 14.5H${tW-5}" stroke="#878787" stroke-width=".8" stroke-dasharray="2 2"/><text class="amt" x="${tW/2}" y="29" text-anchor="middle">${amt(t.v)}</text></g></g>`});
+    }
+    xs.forEach((x,k)=>{const l=LB[k];
+      o+=`<circle cx="${x}" cy="${Y}" r="${l.end?9:7.5}" fill="#fff" stroke="#101828" stroke-width="3"/><g transform="translate(${x+3} ${Y-15}) rotate(-65)"><title>${esc(G.name(k))}</title>${l.end?`<rect x="-1" y="-10" width="${l.w}" height="20" rx="3" fill="${line}"/>`:''}<text x="${l.end?5:1}" y="4.5" font-size="14" font-weight="600"${l.end?' style="fill:#fff"':''}>${esc(l.t)}</text></g>`;
+      if(G.D)o+=`<text class="ko" x="${x}" y="${Y+27}" text-anchor="middle" font-size="13" style="fill:var(--mute)">km ${Math.round(G.cuts[k]*G.D)}</text>`});
+    P.forEach((p,i)=>{const a=xs[p.s],b=xs[p.e],y=B+i*27,nf='500 14px Barlow,sans-serif',nm=fit(p.n,Math.max(24,Math.abs(b-a)-30),nf),nw=tw(nm,nf)+8;
+      o+=`<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="${p.c}" stroke-width="5" stroke-linecap="round"/><circle cx="${b}" cy="${y}" r="4.5" fill="#fff" stroke="${p.c}" stroke-width="2.5"/><circle cx="${a}" cy="${y}" r="10.5" fill="${p.c}"/><text x="${a}" y="${y+4.5}" text-anchor="middle" font-size="13" font-weight="600" style="fill:#fff">${esc(p.i)}</text><rect x="${dir>0?a+14:a-14-nw}" y="${y-8}" width="${nw}" height="16" fill="var(--card)"/><text x="${a+18*dir}" y="${y+5}" text-anchor="${dir>0?'start':'end'}" font-size="14" font-weight="500">${esc(nm)}</text>`});
+    const bx=$('ms'+G.id);bx.innerHTML=o+'</svg>';
+    if(G.r&&w>W&&!bx.dataset.sc){bx.dataset.sc=1;bx.scrollLeft=w}   // un retour plus large que l'écran s'ouvre sur son départ, à droite
+    lay[G.id]={xs,cx};
+    $('md'+G.id).textContent='Direction '+G.name(n);$('mi'+G.id).textContent=(G.r?'Retour':'Aller')+(G.D?` · ${G.D.toLocaleString('fr-FR')} km`:'');
+  });
+}
+/* Glisser un ticket vers un autre tronçon ; un simple toucher ouvre la fiche */
+['a','r'].forEach(id=>{
+  const box=$('ms'+id),hl=k=>{const h=box.querySelector('.hl'),x=lay[id].xs;if(k==null)h.setAttribute('visibility','hidden');else{h.setAttribute('x1',x[k]);h.setAttribute('x2',x[k+1]);h.setAttribute('visibility','visible')}};
+  box.addEventListener('pointerdown',e=>{const g=e.target.closest('.toll');dragged=false;if(!g||e.button)return;drag={g,i:+g.dataset.i,x:e.clientX,on:false,k:null};try{g.setPointerCapture(e.pointerId)}catch(x){}});
+  box.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(!drag.on&&Math.abs(dx)<8)return;
+    drag.on=true;drag.g.classList.add('drag');drag.g.setAttribute('transform',`translate(${dx} 0)`);
+    const c=lay[id].cx[drag.i]+dx,x=lay[id].xs;let best=1e9;for(let k=0;k<x.length-1;k++){const l=Math.min(x[k],x[k+1]),r=Math.max(x[k],x[k+1]),q=c<l?l-c:c>r?c-r:0;if(q<best){best=q;drag.k=k}}
+    hl(drag.k)});
+  box.addEventListener('pointerup',()=>{if(!drag)return;const D=drag;drag=null;if(!D.on)return;dragged=true;
+    const G=MM[id];S.tolls[D.i].t=(G.cuts[D.k]+G.cuts[D.k+1])/2;calc()});
+  box.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
+  box.addEventListener('pointercancel',()=>{if(!drag)return;drag.g.removeAttribute('transform');drag=null;hl(null)});
+  box.addEventListener('click',e=>{const g=e.target.closest('.toll');if(dragged){dragged=false;return}if(g)openTk(id,+g.dataset.i)});
+  box.addEventListener('keydown',e=>{const g=e.target.closest('.toll');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTk(id,+g.dataset.i)}});
+});
+document.querySelectorAll('.mp').forEach(b=>b.onclick=()=>openTk(b.dataset.d,-1));
+try{let lw=0;new ResizeObserver(()=>{const x=$('msa').clientWidth;if(x&&x!==lw){lw=x;if(MM)drawMetro(MM)}}).observe($('msa'))}catch(e){}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(MM)drawMetro(MM)});
+/* Fiche d'un ticket : montant, tronçon, suppression */
+let tk=null;
+function openTk(d,i){
+  const G=MM[d],t=i>=0?S.tolls[i]:null,cur=t?G.tolls.find(x=>x.i===i)?.k??G.auto:G.auto;
+  tk={d,i,k0:cur};
+  $('tkt').textContent=(t?'Ticket de péage':'Nouveau ticket de péage')+(d==='a'?' · aller':' · retour');
+  $('tkv').value=t?t.v:'';$('tke').textContent='';$('tkd').hidden=!t;
+  const seg=G.cuts.slice(0,-1).map((_,k)=>`<label class="seglab"><input type="radio" name="tkk" value="${k}"${k===cur?' checked':''}><span>${esc(G.name(k))} → ${esc(G.name(k+1))}<small>Partagé à ${G.n(k)} : ${esc(who(G,k).join(', ')||'conducteur')}</small></span></label>`);
+  $('tks').hidden=seg.length<2;$('tks').innerHTML='<legend>Payé entre quels arrêts ?</legend>'+seg.join('');
+  $('tk').showModal();if(!t)$('tkv').focus();else $('tkv').blur();
+}
+$('tkv').oninput=()=>$('tke').textContent='';
+$('tkf').onsubmit=e=>{e.preventDefault();const v=num($('tkv').value);
+  if(!v){$('tke').textContent='Saisissez le montant du ticket.';$('tkv').focus();return}
+  const G=MM[tk.d],r=document.querySelector('input[name=tkk]:checked'),k=r?+r.value:tk.k0,old=tk.i>=0?S.tolls[tk.i]:{d:tk.d,t:null};
+  old.v=v;if(k!==tk.k0)old.t=(G.cuts[k]+G.cuts[k+1])/2;
+  if(tk.i<0)S.tolls.push(old);
+  tollTotals();$('tk').close();calc()};
+$('tkd').onclick=()=>{S.tolls.splice(tk.i,1);tollTotals();$('tk').close();calc()};
+$('tkc').onclick=()=>$('tk').close();
+$('tk').onclick=e=>{if(e.target===$('tk'))$('tk').close()};
 
 const toast=t=>{$('toast').textContent=t;setTimeout(()=>$('toast').textContent='',2500)};
 const used=()=>{try{localStorage.setItem('used','1')}catch(e){}maybeBan()};
@@ -536,7 +728,7 @@ $('reset').onclick=()=>{
   if(!armed){armed=true;rb.textContent='Tout effacer ?';rb.classList.add('arm');setTimeout(()=>{armed=false;rb.textContent='Nouveau trajet';rb.classList.remove('arm')},3000);return}
   armed=false;rb.textContent='Nouveau trajet';rb.classList.remove('arm');
   S.a=S.b=null;S.an=S.bn='';S.via=[];S.R={a:null,b:null,via:[],an:'',bn:''};S.rLinked=true;$('rLink').checked=true;geo.a=geo.r=null;
-  S.dist='';S.distR='';S.pa='';S.pr='';S.ra=S.rak=S.rr=S.rrk='';S.people=[];S.driver='';pick=null;setLeg('a');
+  S.dist='';S.distR='';S.pa='';S.pr='';S.ra=S.rak=S.rr=S.rrk='';S.people=[];S.tolls=[];S.driver='';pick=null;setLeg('a');
   ['dist','distR','pa','pr','ra','rak','rr','rrk','driver'].forEach(id=>$(id).value=S[id]);
   drawLines();setMode('a');renderPeople();calc();scrollTo({top:0,behavior:'smooth'});msg('Nouveau trajet : touchez la carte pour placer le départ.');
 };
@@ -565,7 +757,7 @@ S.adv=!!S.adv;document.body.classList.toggle('adv',S.adv);$('advB').setAttribute
 setLeg(S.adv?S.leg:'a');
 if(S.a&&S.b) routeLeg('a',true,!edR()); else if(S.a) map.setView(S.a,10);
 if(sepR()&&S.R.a&&S.R.b) routeLeg('r',true,edR());
-setE(S.energie);renderPeople();calc();
+setE(S.energie);renderPeople();calc();nameMissing();
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

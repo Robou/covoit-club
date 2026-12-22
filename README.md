@@ -7,6 +7,12 @@ PWA de répartition des frais de covoiturage pour les sorties du club.
 - Passagers à l'aller et au retour, part du conducteur optionnelle
 - Récapitulatif à partager (WhatsApp…) de ce que chacun doit au conducteur
 
+## Mode avancé
+
+- Retour différent de l'aller, évitement des autoroutes (service d'itinéraire de l'IGN, France uniquement)
+- Point de montée / descente des passagers pris en route
+- Ligne du trajet façon plan de métro : chaque ticket de péage est placé entre deux arrêts et partagé entre les personnes présentes
+
 ## Installation
 
 Adresse : https://robou.github.io/covoit-club/
